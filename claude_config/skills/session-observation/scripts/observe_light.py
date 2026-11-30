@@ -67,7 +67,7 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
     for (_, waiting, no, _name, state, *_rest, style), item, host, where in rows:
         if waiting:
             wait_log.write(item, host, *waiting)
-        # observe.py の状態の欄は、返事待ちを waiting など、返事待ち? を idle と出すので、light では書き分ける
+        # observe.py の状態の欄は、返事待ちを waiting など、返事待ち? を waiting? と出す。light では日本語で書き分ける
         # (どちらかは observe.py の row が付けた色で見分ける)
         if str(state.style) == "bold red":
             state = Text("返事待ち", style="bold red")

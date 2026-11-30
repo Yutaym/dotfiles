@@ -310,8 +310,10 @@ PLACE_RE = re.compile(r"^tmux \((\S+)")
 def place(item, host=None, windows=None):
     folder = re.split(r"[\\/]", (item.get("cwd") or "").rstrip("\\/"))[-1] or "-"
     if host:
+        # 名前が合うウィンドウがなければ「ssh ?」と出す。接続先へのほかの ssh ウィンドウは示さない
+        # (別のセッションのウィンドウを指してしまうため。2026/11/30 にユーザーが決めた)
         named = [w for w in windows or [] if w.split(" ", 1)[-1] == item.get("name")]
-        wins = ", ".join(w.split(" ", 1)[0] for w in (named or windows or []))
+        wins = ", ".join(w.split(" ", 1)[0] for w in named) or "?"
         return f"{host}:{folder} / ssh {wins}"
     loc = item.get("location") or "不明"
     m = PLACE_RE.match(loc)
@@ -386,7 +388,8 @@ def row(item, host=None, windows=None):
         move = Text("記録なし", style="dim")
     # 返答の終わり方からの推定は、確かな返事待ち (状態) と分けて「返事待ち?」として、太字にしない
     elif waiting:
-        group, state, style = 0.5, "idle", "red"
+        # 状態の欄は idle ではなく waiting? と出す (status は idle のまま。2026/11/30 にユーザーが決めた)
+        group, state, style = 0.5, "waiting?", "red"
         move = Text(f"返事待ち? {hm(last)}（{ago(last)}）", style="red")
         note = move_note(item)
         if note:
@@ -641,10 +644,11 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 def target(item, host=None, windows=None):
     """移る先の tmux の「セッション名:ウィンドウ番号」。tmux の外のセッションなど、分からないときは None。
-    ssh の接続先のセッションは、その ssh を開いているこのマシンのウィンドウ (名前が合うものを優先)。"""
+    ssh の接続先のセッションは、その ssh を開いているこのマシンのウィンドウのうち、名前がセッション名と同じもの
+    (なければ None。2026/11/30 にユーザーが決めた)。"""
     if host:
         named = [w for w in windows or [] if w.split(" ", 1)[-1] == item.get("name")]
-        wins = [w.split(" ", 1)[0] for w in (named or windows or [])]
+        wins = [w.split(" ", 1)[0] for w in named]
         return wins[0] if wins else None
     m = PLACE_RE.match(item.get("location") or "")
     return m.group(1) if m else None
