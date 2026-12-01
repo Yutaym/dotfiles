@@ -1,14 +1,14 @@
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
-    "actions": 
+    "actions":
     [
         {
             "command": "paste",
             "id": "User.paste"
         },
         {
-            "command": 
+            "command":
             {
                 "action": "copy",
                 "singleLine": false
@@ -16,11 +16,15 @@
             "id": "User.copy.644BA8F2"
         },
         {
-            "command": "find",
-            "id": "User.find"
+            "command":
+            {
+                "action": "sendInput",
+                "input": "\u001b[13;3u"
+            },
+            "id": "User.sendInput.AltEnter"
         },
         {
-            "command": 
+            "command":
             {
                 "action": "sendInput",
                 "input": "\u001b[13;5u"
@@ -28,7 +32,7 @@
             "id": "User.sendInput.CtrlEnter"
         },
         {
-            "command": 
+            "command":
             {
                 "action": "splitPane",
                 "split": "auto",
@@ -37,29 +41,25 @@
             "id": "User.splitPane.A6751878"
         },
         {
-            "command": 
-            {
-                "action": "sendInput",
-                "input": "\u001b[13;3u"
-            },
-            "id": "User.sendInput.AltEnter"
+            "command": "find",
+            "id": "User.find"
         },
         {
-            "command": 
-            {
-                "action": "commandPalette"
-            },
-            "id": "User.commandPalette.D3F0B923"
-        },
-        {
-            "command": 
+            "command":
             {
                 "action": "closeTab"
             },
             "id": "User.closeTab.0"
         },
         {
-            "command": 
+            "command":
+            {
+                "action": "commandPalette"
+            },
+            "id": "User.commandPalette.D3F0B923"
+        },
+        {
+            "command":
             {
                 "action": "sendInput",
                 "input": "\u001b[13;2u"
@@ -70,17 +70,13 @@
     "copyFormatting": "none",
     "copyOnSelect": true,
     "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
-    "disabledProfileSources": 
+    "disabledProfileSources":
     [
         "Windows.Terminal.Azure",
         "Windows.Terminal.VisualStudio"
     ],
-    "keybindings": 
+    "keybindings":
     [
-        {
-            "id": "User.sendInput.CtrlEnter",
-            "keys": "ctrl+enter"
-        },
         {
             "id": "User.paste",
             "keys": "ctrl+v"
@@ -90,12 +86,16 @@
             "keys": "ctrl+shift+f"
         },
         {
-            "id": "User.sendInput.ShiftEnter",
-            "keys": "shift+enter"
+            "id": "User.sendInput.CtrlEnter",
+            "keys": "ctrl+enter"
         },
         {
             "id": "User.splitPane.A6751878",
             "keys": "alt+shift+d"
+        },
+        {
+            "id": "User.sendInput.ShiftEnter",
+            "keys": "shift+enter"
         },
         {
             "id": "User.sendInput.AltEnter",
@@ -114,20 +114,20 @@
             "keys": "ctrl+w"
         }
     ],
-    "newTabMenu": 
+    "newTabMenu":
     [
         {
             "type": "remainingProfiles"
         }
     ],
-    "profiles": 
+    "profiles":
     {
-        "defaults": 
+        "defaults":
         {
             "colorScheme": "Campbell",
             "intenseTextStyle": "bold"
         },
-        "list": 
+        "list":
         [
             {
                 "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
@@ -176,10 +176,16 @@
                 "hidden": false,
                 "name": "docker-desktop",
                 "source": "Microsoft.WSL"
+            },
+            {
+                "guid": "{257b7220-fe64-584b-a018-aed9de66a994}",
+                "hidden": false,
+                "name": "docker-desktop",
+                "source": "Microsoft.WSL"
             }
         ]
     },
-    "schemes": 
+    "schemes":
     [
         {
             "background": "#300A24",
