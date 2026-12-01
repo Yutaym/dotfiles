@@ -27,15 +27,19 @@ argument-hint: "on | off | status"
 2. スクリプトを Bash ツールで実行する。作業フォルダは、セッションを起動したフォルダのままにする。ほかのプロジェクトを指すときだけ `--dir` を付ける。
 
    ```bash
-   uv run --no-project python "<このスキルのフォルダ>/scripts/vscode_review.py" <on|off|status> [--dir <プロジェクトのフォルダ>]
+   uv run --no-project python "<このスキルのフォルダ>/scripts/vscode_review.py" <on|off|status> [--dir <プロジェクトのフォルダ>] [--no-open] [--wait 秒]
    ```
 
+   - `on` のとき、このフォルダを開いている VS Code（動いているプロセスの lock ファイル）がなければ、`code <フォルダ>` で開き、Claude 拡張の lock ファイルができるまで最大 90 秒待つ（2026/12/01 にユーザーが決めた）。`--no-open` で開かない。
+     - VS Code がまるごと起動するときは、拡張の起動に約 55 秒かかった（2026/12/01）。そのため待ち時間を 90 秒にしている。
    - 書き換える前に、元のファイルを `~/.claude/backups/vscode-review/` に控える（CLAUDE.md の「Claude の設定を直す前に控える」決まりのため）。
    - `.claude` の下への書き込みなので、ユーザーに承認を求められることがある。ユーザーが拒否したら、そこで止める。
 3. 出力を短く伝える。
    - `review: on` / `off` と、書き換えたファイル。
-   - `ide:` の行が「IDE なし」なら、次を伝える: VS Code でこのフォルダ（か親フォルダ）を開き、このタブで `/ide` を実行してつなぐ。
-     - VS Code で初めて開くフォルダでは、制限モードのため Claude 拡張が起動せず、`/ide` に出ないことがあった。そのときは、VS Code でワークスペースを信頼してもらう（制限モードが原因かは未確認）。
+   - **このセッションが VS Code につながっているか**を、ToolSearch（`select:mcp__ide__getDiagnostics`）で確かめる。見つかればつながっている。
+     - つながっていなければ、「このタブで `/ide` を実行して VS Code を選んでください」と伝える。`autoConnectIde`（MSI では true）は**セッションを起動したときだけ**効き、途中で開いた VS Code には自動でつながらない（2026/12/01 に確認）。VS Code を先に開いてから起動したセッションは、`/ide` なしでつながった。
+   - `opened:` のあとに「待っても Claude 拡張が起動しなかった」と出たら、少し待って `status` で確かめ直す。VS Code に「このフォルダを信頼しますか」が出ていれば信頼してもらう。
+   - `ide:` の行が「IDE なし」（`--no-open` や `off` のとき）なら、VS Code でこのフォルダ（か親フォルダ）を開き、`/ide` でつなぐよう伝える。
    - `note:` の行（git で無視されていない）が出たら、そのまま伝える。`.gitignore` を直すかは、ユーザーに確かめる。
 
 ## 注意
