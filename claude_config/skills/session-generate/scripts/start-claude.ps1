@@ -9,6 +9,8 @@ param(
     [string]$Effort = '',
     # git の worktree の名前 (claude --worktree)
     [string]$Worktree = '',
+    # Remote Control につないで起動する (claude --remote-control)
+    [switch]$RemoteControl,
     # session-initialize の台帳のパス・作業の ID・親の受信口のアドレス (CC_LEDGER / CC_TASK_ID / CC_PARENT_ADDR にする)
     [string]$Ledger = '',
     [string]$TaskId = '',
@@ -34,4 +36,5 @@ if ($Resume) { $claudeArgs += @('--resume', $Resume) }
 if ($Model) { $claudeArgs += @('--model', $Model) }
 if ($Effort) { $claudeArgs += @('--effort', $Effort) }
 if ($Worktree) { $claudeArgs += @('--worktree', $Worktree) }
+if ($RemoteControl) { $claudeArgs += '--remote-control' }
 claude @claudeArgs

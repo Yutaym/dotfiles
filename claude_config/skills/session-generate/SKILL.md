@@ -102,10 +102,12 @@ argument-hint: "[作業フォルダ] [セッション名] [頼む作業]"
    **Windows（ネイティブ）:** PowerShell ツールで実行する。
 
    ```powershell
-   pwsh -NoProfile -File "<このスキルのフォルダ>\scripts\launch-session.ps1" [-Dir "<作業フォルダ>"] -Name <セッション名> [-Model <モデル>] [-Effort <effort>] [-Split] [-Switch] [-Resume <セッションID>]
+   pwsh -NoProfile -File "<このスキルのフォルダ>\scripts\launch-session.ps1" [-Dir "<作業フォルダ>"] -Name <セッション名> [-Model <モデル>] [-Effort <effort>] [-Split] [-Switch] [-RemoteControl] [-Resume <セッションID>]
    ```
 
    `-Resume` を付けると、新しく始めずに、その ID の会話を `claude --resume` で開く（Windows 用のスクリプトだけ）。終わったセッションを開き直すときに使う。
+
+   `-RemoteControl` を付けると、`claude --remote-control` で起動し、起動した時点で Remote Control につながる（スマホや claude.ai/code から操作できる。Windows 用のスクリプトだけ。2026/12/01 にユーザーの依頼で追加し、psmux で `/remote-control is active` と出ることを確認）。「リモートコントロールできるように」と頼まれたときに付ける。
 
    `-Worktree <名前>`（sh は `-W`）を付けると、`claude --worktree <名前>` で git の worktree を作ってそこで起動する。
 

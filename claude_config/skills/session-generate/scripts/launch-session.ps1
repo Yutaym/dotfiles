@@ -1,7 +1,7 @@
 # 新しいターミナルのタブで、独立した Claude Code のセッションを起動する (Windows ネイティブ用)
 #
 # 使い方:
-#   pwsh -NoProfile -File launch-session.ps1 -Dir <作業フォルダ> [-Name <セッション名>] [-NewWindow] [-Split] [-Switch] [-Resume <セッションID>] [-Model <モデル>] [-Effort <effort>]
+#   pwsh -NoProfile -File launch-session.ps1 -Dir <作業フォルダ> [-Name <セッション名>] [-NewWindow] [-Split] [-Switch] [-Resume <セッションID>] [-Model <モデル>] [-Effort <effort>] [-RemoteControl]
 #                                           [-Worktree <名前>] [-Ledger <台帳のパス>] [-TaskId <作業の ID>]
 #   -Worktree: claude --worktree <名前> で、git の worktree を作ってそこで起動する
 #   -Ledger / -TaskId: session-initialize の台帳。起動したセッションに CC_LEDGER / CC_TASK_ID / CC_PARENT_ADDR を設定する
@@ -26,6 +26,8 @@ param(
     [switch]$Split,
     # tmux の中で、起動したウィンドウに画面を切り替える (tmux 以外では無視する)
     [switch]$Switch,
+    # Remote Control につないで起動する (claude --remote-control)
+    [switch]$RemoteControl,
     # 新しく始めずに、この ID の会話を開く (claude --resume <ID>)
     [string]$Resume = '',
     # モデル (claude --model)。fable / opus / sonnet / haiku の短い名前なら、いつも最新版になる
@@ -85,6 +87,7 @@ if ($Resume) { $InnerArgs += @('-Resume', $Resume) }
 if ($Model) { $InnerArgs += @('-Model', $Model) }
 if ($Effort) { $InnerArgs += @('-Effort', $Effort) }
 if ($Worktree) { $InnerArgs += @('-Worktree', $Worktree) }
+if ($RemoteControl) { $InnerArgs += '-RemoteControl' }
 if ($Ledger) {
     # 返事の宛先は、名前ではなく呼び出し元の受信口のアドレスにする (同じ名前のセッションがあっても届くように)
     $InnerArgs += @('-Ledger', $Ledger)
@@ -154,5 +157,5 @@ if ($Name) {
     catch {}
 }
 
-Write-Output "launched: $how$(if ($winNo) { " / window=WNo$winNo" }) / sno=$(if ($sno) { "SNo$sno" } else { '-' }) / dir=$Dir / name=$(if ($Name) { $Name } else { '(自動)' }) / model=$(if ($Model) { $Model } else { '(既定)' }) / effort=$(if ($Effort) { $Effort } else { '(既定)' })$(if ($Worktree) { " / worktree=$Worktree" })$(if ($Ledger) { " / ledger=$Ledger / task=$TaskId" })"
+Write-Output "launched: $how$(if ($winNo) { " / window=WNo$winNo" }) / sno=$(if ($sno) { "SNo$sno" } else { '-' }) / dir=$Dir / name=$(if ($Name) { $Name } else { '(自動)' }) / model=$(if ($Model) { $Model } else { '(既定)' }) / effort=$(if ($Effort) { $Effort } else { '(既定)' })$(if ($Worktree) { " / worktree=$Worktree" })$(if ($RemoteControl) { ' / remote-control' })$(if ($Ledger) { " / ledger=$Ledger / task=$TaskId" })"
 if ($switched) { Write-Output "switched: $switched" }
