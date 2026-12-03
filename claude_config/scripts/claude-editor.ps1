@@ -10,13 +10,24 @@ $editor = if ($env:CLAUDE_EDITOR_REAL) { $env:CLAUDE_EDITOR_REAL } else { 'nvim'
 function Quote-Ps([string]$s) { "'" + ($s -replace "'", "''") + "'" }
 $cwd = (Get-Location).ProviderPath
 
+# 前の返答は Claude Code が最後の 50 行に切り詰めて入れるので、会話記録から全文に差し替える（claude-editor-context.ps1）。
+# 増えた（減った）行の数だけ、エディタに渡すカーソル位置（+行番号）をずらす。
+$argv = @($args)
+try {
+    . (Join-Path $PSScriptRoot 'claude-editor-context.ps1')
+    $file = $argv | Where-Object { $_ -notmatch '^\+\d+$' } | Select-Object -Last 1
+    $added = [int](Expand-ClaudeEditorContext $file)
+    if ($added -ne 0) { $argv = @($argv | ForEach-Object { if ($_ -match '^\+(\d+)$') { '+' + ([int]$Matches[1] + $added) } else { $_ } }) }
+}
+catch { }
+
 if ($env:TMUX) {
     $ch = "claude-edit-$PID"
     $codeFile = Join-Path ([IO.Path]::GetTempPath()) "$ch.exitcode"
     Remove-Item -LiteralPath $codeFile -ErrorAction SilentlyContinue
     $wid = $null
     if ($env:TMUX_PANE) { $wid = (& tmux display-message -p -t $env:TMUX_PANE '#{window_id}' 2>$null) }
-    $argStr = ($args | ForEach-Object { Quote-Ps $_ }) -join ' '
+    $argStr = ($argv | ForEach-Object { Quote-Ps $_ }) -join ' '
     # psmux の wait-for は合図を待たずに戻るため、エディタの終了時に書く終了コードのファイルを待つ。
     # psmux は new-window のコマンドを pwsh -Command（-NoProfile なし）で包むため、プロファイル（約 2.6 秒）を読んで遅くなる。
     # -e で PWSH_SKIP_PROFILE=1 を渡し、powershell_main.ps1 の先頭で読み込みを飛ばす。nvim の中のシェルには引き継がないよう、起動前に消す。
@@ -42,10 +53,10 @@ else {
     # tmux・psmux の外: Claude と同じ画面でそのままエディタを開く（別ウィンドウに分けない）。
     # 外でも入力を横取りされて固まる場合は、CLAUDE_EDITOR_NEWWIN=1 で新しいコンソールのウィンドウに戻せる。
     if ($env:CLAUDE_EDITOR_NEWWIN) {
-        $argStr = ($args | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
+        $argStr = ($argv | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
         $p = Start-Process -FilePath $editor -ArgumentList $argStr -WorkingDirectory $cwd -Wait -PassThru
         exit $p.ExitCode
     }
-    & $editor @args
+    & $editor @argv
     exit $LASTEXITCODE
 }
