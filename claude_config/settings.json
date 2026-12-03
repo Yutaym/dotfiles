@@ -231,10 +231,11 @@
   "crossSessionInbound": "accept",
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "feedbackSurveyState": {
-    "lastShownTime": 1756260069338
-  },
   "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(kubectl delete:*) — scoped to k8s test namespaces seen in this project (autoclear-test, claude-code-vim-mode, claudews-tmux-wname-cause, clear-test, rename-test, rename-test2, sendkeys-test, stackdump), given recent 'Interfere With Workloads' denials against these namespaces"
+    ],
     "environment": [
       "### Org-wide",
       "**Organization**: None configured",
@@ -261,10 +262,9 @@
       "**Trusted repo**: C:\\Users\\yutay\\claudeWS (the working directory this session started in) — no remotes are currently configured, so treat it as a local-only repo for now",
       "**Org-specific CLiss**: None configured",
       "Routine under `~/dotfiles/claude_config/` and `~/.claude/` prefixes: reading and editing personal Claude Code configuration files (CLAUDE.md, hooks, rules) is routine per the user's own global rules, but changes should still be backed up to `~/.claude/backups/` before editing as the user's own docs describe"
-    ],
-    "soft_deny": [
-      "$defaults",
-      "Bash(kubectl delete:*) — scoped to k8s test namespaces seen in this project (autoclear-test, claude-code-vim-mode, claudews-tmux-wname-cause, clear-test, rename-test, rename-test2, sendkeys-test, stackdump), given recent 'Interfere With Workloads' denials against these namespaces"
     ]
+  },
+  "feedbackSurveyState": {
+    "lastShownTime": 1756260069338
   }
 }
