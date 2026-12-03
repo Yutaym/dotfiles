@@ -22,6 +22,7 @@ end
 
 require("function.toggleMotion")
 require("function.cleanShada")
+require("function.claudePrompt")
 
 -- 起動時間計測終了と表示
 vim.defer_fn(function()
