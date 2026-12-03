@@ -61,10 +61,24 @@ def user_text(content):
     return "\n".join(t for t in texts if not t.lstrip().startswith("<")).strip()
 
 
+# 作業の途中で中断した (Esc などで止めた) ときに、Claude Code が会話記録にユーザーの文として入れる印。
+# 許可の画面で止めたときは「… for tool use」が付く (2026/12/03 にこのマシンの会話記録で確かめた。interruptedMessageId の項目も付く)
+INTERRUPT_RE = re.compile(r"^\[Request interrupted by user[^\]]*\]$")
+
+
+def is_interrupt(entry):
+    """会話記録の user の行が、中断の印か。"""
+    if entry.get("type") != "user":
+        return False
+    return bool(INTERRUPT_RE.match(user_text(entry.get("message", {}).get("content")).strip()))
+
+
 def prompt(entry):
     """依頼なら (human / peer, 読みやすくした本文) を返す。ツールの結果や自動で付く文は None。"""
     content = entry.get("message", {}).get("content")
     origin = (entry.get("origin") or {}).get("kind")
+    if is_interrupt(entry):
+        return None  # 中断の印は依頼ではない (read_transcript が中断として数える)
     if origin == "peer":
         m = PEER_RE.search(content if isinstance(content, str) else "")
         return ("peer", f"{m.group(1)} から: {m.group(2).strip()}") if m else ("peer", user_text(content))
@@ -123,9 +137,12 @@ def first_prompt(prompts):
     return None
 
 
-def read_transcript(path):
-    """依頼・最後の返答・タイトル・最後の時刻を取り出す。"""
+def read_transcript(path, state=None):
+    """依頼・最後の返答・タイトル・最後の時刻を取り出す。
+    state に辞書を渡すと、state["interrupted"] に、作業の途中で中断したまま (中断の印のあとに依頼も返答もない) なら
+    その時刻、そうでなければ None を入れる (2026/12/03 にユーザーが決めた「中断」の状態。返り値の形は変えない)。"""
     prompts, last_reply, title, last_time = [], None, None, None
+    interrupted = None
     with open(path, encoding="utf-8") as f:
         for line in f:
             try:
@@ -142,13 +159,20 @@ def read_transcript(path):
             last_time = entry.get("timestamp") or last_time
             content = entry.get("message", {}).get("content")
             if kind == "user":
+                if is_interrupt(entry):
+                    interrupted = entry.get("timestamp") or last_time
+                    continue
                 p = prompt(entry)
                 if p:
                     prompts.append((entry.get("timestamp"),) + p)
+                    interrupted = None
             elif isinstance(content, list):
                 text = "\n".join(c.get("text", "") for c in content if c.get("type") == "text").strip()
                 if text:
                     last_reply = (entry.get("timestamp"), text)
+                    interrupted = None
+    if state is not None:
+        state["interrupted"] = interrupted
     return prompts, last_reply, title, last_time
 
 
@@ -470,7 +494,8 @@ def main():
         if not transcripts:
             print("会話記録: なし (起動直後、または記録の保存がオフの子セッション)\n")
             continue
-        prompts, last_reply, title, last_time = read_transcript(transcripts[0])
+        tstate = {}
+        prompts, last_reply, title, last_time = read_transcript(transcripts[0], tstate)
         print(f"タイトル: {title or '-'} / 最後の会話: {local_time(last_time)} / 依頼の数: {len(prompts)}")
 
         n = args.prompts
@@ -485,16 +510,21 @@ def main():
         if last_reply:
             print(f"  最後の返答 [{local_time(last_reply[0])}] {shorten(last_reply[1], args.chars * 2)}")
         item = {"status": s.get("status"), "lastTime": last_time, "statusUpdatedAt": s.get("statusUpdatedAt") or s.get("updatedAt"),
-                "lastReply": {"time": last_reply[0], "text": last_reply[1]} if last_reply else None}
+                "lastReply": {"time": last_reply[0], "text": last_reply[1]} if last_reply else None,
+                "interrupted": tstate.get("interrupted")}
         apply_dialog(item, int(s.get("pid") or 0), procs)
         if item.get("dialog"):
             print(f"ダイアログ: {item['dialog']} (status は {item['rawStatus']} だが、本体のダイアログが出ているので返事待ちとする)")
+        intr = judge_interrupted(item)
+        if intr:
+            print(f"中断: {local_time(item['interrupted'])} に作業の途中で中断したまま (status は idle。最後の返答は中断より前のもの)")
         w = judge_waiting(item)
         print(f"判定: {wait_label(item)}" + (f"（{w[1]}）" if w else "") + " ← 表の「最後の動き」の返事待ちは、この判定に従う")
         fin = judge_finish(item)
         main_mark = is_main({"name": s.get("name"), "sessionId": sid})
-        print(f"状態の表示: {'main' if main_mark else 'finish' if fin else item['status']}" + (f"（{fin}）" if fin and not main_mark else "")
-              + " ← 表の「状態」は、この値に従う (finish = 作業が終わって閉じてよい。main = session-main)")
+        print(f"状態の表示: {'main' if main_mark else 'interrupted' if intr else 'finish' if fin else item['status']}"
+              + (f"（{fin}）" if fin and not main_mark else "")
+              + " ← 表の「状態」は、この値に従う (finish = 作業が終わって閉じてよい。interrupted = 作業の途中で中断した。main = session-main)")
         note = move_note(item)
         print(f"最後の動きの文: {note or '-'} ← 表の「最後の動き」に添える文 (idle = 残っている作業、返事待ち = 必要な返事。finish は添えない)")
         print()
@@ -585,7 +615,8 @@ def move_note(item):
         lines = reply_lines(item)      # waiting は確かな返事待ち。idle の 24 時間の条件は付けない
         regex = WAIT_LINE_RE
     elif status == "idle":
-        if judge_finish(item):
+        # 中断したものは、最後の返答が中断より前のものなので、その行の文を添えない
+        if judge_finish(item) or judge_interrupted(item):
             return None
         lines = last_lines(item)
         regex = WAIT_LINE_RE if judge_waiting(item) else IDLE_LINE_RE
@@ -618,6 +649,8 @@ def judge_waiting(item):
         return "状態", f"本体のダイアログ: {item['dialog']}"
     if status in WAITING:
         return "状態", f"status={status}"
+    if judge_interrupted(item):
+        return None  # 中断したものは、中断より前の返答の「❓」の行で返事待ちにしない
     line = last_line(item)
     if line and WAIT_LINE_RE.match(line):
         return "推定", "「❓ 返事待ち」の行で終わる"
@@ -634,7 +667,7 @@ def judge_finish(item):
     """finish (閉じてよい) かどうかを、判断の材料の文字列で返す。finish でなければ None。
     idle で、24 時間以内の最後の返答が「✅ 完了:」の行で終わるもの。item は judge_waiting と同じ辞書。
     本体のダイアログが出ているもの (item["dialog"]) は返事待ちなので、finish にしない。"""
-    if item.get("dialog"):
+    if item.get("dialog") or judge_interrupted(item):
         return None
     lines = last_lines(item)
     if not lines or not DONE_LINE_RE.match(lines[-1]):
@@ -645,9 +678,17 @@ def judge_finish(item):
     return "「✅ 完了」の行で終わる"
 
 
+def judge_interrupted(item):
+    """作業の途中で中断した (Esc などで止めた) まま、次の依頼が来ていないか (2026/12/03 にユーザーが決めた新しい状態「中断」)。
+    status は idle のままなので、会話記録の中断の印 (read_transcript が item["interrupted"] に入れる時刻) で見る。
+    本体のダイアログが出ているもの・idle 以外 (作業を再開したものなど) は中断にしない。
+    中断したものは、返事待ち? (judge_waiting) にも finish (judge_finish) にもしない (最後の返答が中断より前のものなので)。"""
+    return bool(item.get("interrupted")) and item.get("status") == "idle" and not item.get("dialog")
+
+
 def display_state(item):
-    """状態の欄に出す値。idle で finish と判定されたものは "finish"、それ以外は status のまま。"""
-    return "finish" if judge_finish(item) else item.get("status")
+    """状態の欄に出す値。idle で中断したものは "interrupted"、finish と判定されたものは "finish"、それ以外は status のまま。"""
+    return "interrupted" if judge_interrupted(item) else "finish" if judge_finish(item) else item.get("status")
 
 
 def tail_for_judging(text, n=5):
@@ -686,10 +727,12 @@ def print_json(sessions, procs, panes, n, chars, numbers):
         }
         transcripts = glob.glob(os.path.join(CONFIG_DIR, "projects", "*", f"{sid}.jsonl"))
         if transcripts:
-            prompts, last_reply, title, last_time = read_transcript(transcripts[0])
+            tstate = {}
+            prompts, last_reply, title, last_time = read_transcript(transcripts[0], tstate)
             picked = prompts if len(prompts) <= n * 2 else prompts[:n] + prompts[-n:]
             item.update({
                 "transcript": True, "title": title, "lastTime": last_time, "promptCount": len(prompts),
+                "interrupted": tstate.get("interrupted"),
                 "firstPrompt": (lambda f: {"time": f[0], "origin": f[1], "text": shorten(f[2], chars)} if f else None)(first_prompt(prompts)),
                 "prompts": [{"time": ts, "origin": o, "text": shorten(t, chars)} for ts, o, t in picked],
                 "lastReply": {"time": last_reply[0], "text": shorten(last_reply[1], chars * 2),
@@ -698,6 +741,7 @@ def print_json(sessions, procs, panes, n, chars, numbers):
         apply_dialog(item, int(s.get("pid") or 0), procs)
         item["wait"] = wait_label(item)
         item["finish"] = bool(judge_finish(item))
+        item["interruptedNow"] = judge_interrupted(item)  # 中断 (作業の途中で中断したまま)。interrupted はその時刻
         item["note"] = move_note(item)
         out.append(item)
     print(json.dumps(out, ensure_ascii=False))

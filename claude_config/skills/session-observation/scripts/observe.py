@@ -99,9 +99,10 @@ class Local:
         key = (st.st_mtime, st.st_size)
         hit = self.cache.get(paths[0])
         if not hit or hit[0] != key:
-            hit = (key, self.ov.read_transcript(paths[0]))
+            state = {}  # 中断したままかどうか (state["interrupted"]) も、同じ読み取りで取る
+            hit = (key, self.ov.read_transcript(paths[0], state), state)
             self.cache[paths[0]] = hit
-        return hit[1]
+        return hit[1], hit[2]
 
     def collect(self):
         sessions = self.ov.load_sessions(set())
@@ -123,9 +124,9 @@ class Local:
             self.ov.apply_dialog(item, int(s.get("pid") or 0), procs)
             t = self.transcript(s.get("sessionId", ""))
             if t:
-                prompts, last_reply, title, last_time = t
+                (prompts, last_reply, title, last_time), state = t
                 item.update({
-                    "transcript": True, "title": title, "lastTime": last_time,
+                    "transcript": True, "title": title, "lastTime": last_time, "interrupted": state.get("interrupted"),
                     "prompts": [{"time": ts, "origin": o, "text": text} for ts, o, text in prompts[-3:]],
                     "firstPrompt": (lambda f: {"time": f[0], "origin": f[1], "text": f[2]} if f else None)(self.ov.first_prompt(prompts)),
                     "lastReply": {"time": last_reply[0], "text": last_reply[1]} if last_reply else None,
@@ -256,6 +257,8 @@ CONTINUED = "This session is being continued"
 # 返事待ち・finish の判定 (judge_waiting / judge_finish。返答の最後の行だけで決める) は session-overview.py に置いてある。
 # session-overview の表と同じ基準にするため、ここでは持たずにそれを呼ぶ。基準を変えるときは session-overview.py を直す。
 _OVERVIEW = None
+# 中断 (interrupted) の文字の色。黒地で見やすい明るい紫 (#d787ff = 256 色の colour177。黒地とのコントラスト比 8.8:1。2026/12/03 にユーザーが決めた)
+INTERRUPT_COLOR = "#d787ff"
 
 
 def judge_waiting(item):
@@ -342,7 +345,7 @@ def move_note(item):
 def row(item, host=None, windows=None):
     """(並べ替えの鍵, 返事待ちの判定, No, セッション, 状態, 場所, 何をしているか, 最後の動き, 色) を返す。
     並びは優先度の高い順: 返事待ち (状態が waiting / requires_action のもの) → 返事待ち? (最後の返答が質問で終わるもの)
-    → busy → そのほかの状態 → idle (最近動いたものから) → 1 時間以上動きのない idle → finish (閉じてよい。青)。同じ組の中は最近動いたものから。"""
+    → 中断 (作業の途中で中断したまま。紫) → busy → そのほかの状態 → idle (最近動いたものから) → 1 時間以上動きのない idle → finish (閉じてよい。緑)。同じ組の中は最近動いたものから。"""
     from rich.text import Text
 
     status = item.get("status") or "?"
@@ -381,11 +384,19 @@ def row(item, host=None, windows=None):
         group, state, style = 1, status, "bold yellow"
         move = Text(f"作業中（{ago(item.get('statusUpdatedAt'))}から）", style="yellow")
     elif status != "idle":
-        group, state, style = 2, status, "bold magenta"
-        move = Text(f"{status}（{ago(item.get('statusUpdatedAt'))}から）", style="magenta")
+        # そのほかの状態は灰色 (紫は中断に使う。2026/12/03)
+        group, state, style = 2, status, "bold bright_black"
+        move = Text(f"{status}（{ago(item.get('statusUpdatedAt'))}から）", style="bright_black")
     elif not item.get("transcript"):
         state, style = "idle", "cyan"
         move = Text("記録なし", style="dim")
+    # 作業の途中で中断した (Esc などで止めた) ままのものは、新しい状態「中断」(interrupted) として紫の文字で出す
+    # (2026/12/03 にユーザーが決めた。色は黒地で見やすい明るい紫 #d787ff = colour177)。並びは返事待ち? の次。
+    # status は idle のままで、最後の返答は中断より前のものなので、返事待ち?・finish・「残り」の判定はしない (session-overview.py の judge_interrupted)
+    elif _OVERVIEW.judge_interrupted(item):
+        group, state, style = 0.7, "interrupted", f"bold {INTERRUPT_COLOR}"
+        at = item.get("interrupted") or last
+        move = Text(f"中断 {hm(at)}（{ago(at)}）", style=INTERRUPT_COLOR)
     # 返答の終わり方からの推定は、確かな返事待ち (状態) と分けて「返事待ち?」として、太字にしない
     elif waiting:
         # 状態の欄は idle ではなく waiting? と出す (status は idle のまま。2026/11/30 にユーザーが決めた)
