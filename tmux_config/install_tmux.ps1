@@ -54,6 +54,11 @@ if (Test-Path (Join-Path $PpmDir 'ppm.ps1')) {
     Write-Warning 'git is not installed. ppm のインストールをスキップしました'
 }
 
+# ---------------------------------------------------------------
+# 4. 返事待ちの表示（claude_wait_watch.py）を 5 分ごとに起動し直すタスクの登録
+# ---------------------------------------------------------------
+& (Join-Path $PSScriptRoot 'register_claude_wait_task.ps1')
+
 if ($psmuxCmd) {
     Write-Host "[done] psmux version: $(psmux -V)"
 } else {
