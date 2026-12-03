@@ -46,7 +46,12 @@ select-word-style default
 zstyle ':zle:*' word-chars "_-./;@"
 zstyle ':zle:*' word-style unspecified
 
-export EDITOR="vim"
+# nvim があれば nvim（Claude Code の Ctrl+G もこの値を使う）
+if (( $+commands[nvim] )); then
+  export EDITOR="nvim"
+else
+  export EDITOR="vim"
+fi
 
 export CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 # claude-ollama の接続先(自宅 PC の Ollama)。環境ごとに変えたい場合は ~/.zshrc.local で上書きする

@@ -101,7 +101,7 @@ Ubuntu / Debian の `/etc/zsh/zshrc` は、`~/.zshrc` より先に `compinit` �
 ### 環境変数
 | 変数                                   | 値    |
 | -------------------------------------- | ----- |
-| `EDITOR`                               | `vim` |
+| `EDITOR`                               | `nvim`（無ければ `vim`） |
 | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1`   |
 | `CLAUDE_OLLAMA_URL` | `http://yutapc:11434`（`claude-ollama` の接続先。設定済みならその値を使う） |
 
