@@ -68,7 +68,7 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 
 `function.claudePrompt`: `claude-prompt-*.md` では、前の返答を引用表示にし、行を折り返さない（`nowrap`）。
 
-markdown の表は、`:MarkdownTableToggle`（`<leader>Mt`）でオンにすると、markdown-table-wrap.nvim がセル内で折り返して表示する（既定はオフ。本文は変えない）。オンの間は、そのバッファの render-markdown.nvim を止める。
+markdown の表は、`:MarkdownTableToggle`（`<leader>Mt` / `<leader>MT`）でオンにすると、markdown-table-wrap.nvim がセル内で折り返して表示する（既定はオフ。本文は変えない）。オンの間は、そのバッファの render-markdown.nvim を止める。
 
 `function.imeOff`（Windows のみ）: 挿入モードを抜けたとき（`InsertLeave`）と、`claude-prompt-*.md` を開いて起動したときに、IME をオフにする。
 
@@ -498,7 +498,7 @@ Markdown をノーマル / コマンドモードでリッチ表示。
 
 | キー         | 動作                       |
 | ------------ | -------------------------- |
-| `<leader>Mp` | ブラウザプレビューをトグル |
+| `<leader>Mp` / `<leader>MP` | ブラウザプレビューをトグル |
 
 ### zk-org/zk-nvim
 

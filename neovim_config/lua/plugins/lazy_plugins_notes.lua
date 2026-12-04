@@ -25,6 +25,7 @@ return {
         cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewToggle" },
         keys = {
             { "<leader>Mp", "<cmd>MarkdownPreviewToggle<CR>", desc = "Markdown: Preview Toggle" },
+            { "<leader>MP", "<cmd>MarkdownPreviewToggle<CR>", desc = "Markdown: Preview Toggle" },
         },
         init = function()
             vim.g.mkdp_auto_close = 1

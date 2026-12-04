@@ -30,7 +30,9 @@ return {
             end
             local function attach(buf)
                 vim.api.nvim_buf_create_user_command(buf, "MarkdownTableToggle", toggle, {})
-                vim.keymap.set("n", "<leader>Mt", toggle, { buffer = buf, desc = "Markdown: 表の折り返しを切り替え" })
+                for _, lhs in ipairs({ "<leader>Mt", "<leader>MT" }) do
+                    vim.keymap.set("n", lhs, toggle, { buffer = buf, desc = "Markdown: 表の折り返しを切り替え" })
+                end
             end
             vim.api.nvim_create_autocmd("FileType", {
                 group = vim.api.nvim_create_augroup("MarkdownTableToggle", { clear = true }),
