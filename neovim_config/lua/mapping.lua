@@ -103,6 +103,11 @@ vim.keymap.set({'n', 'x'}, 'L', '10l', {
 vim.keymap.set({'i', 'x'}, '<C-c>', '<ESC>', {
     noremap = true
 })
+-- 矩形選択。Ctrl+V は Windows Terminal が貼り付けに使い、nvim に届かないため
+vim.keymap.set({'n', 'x'}, '<M-v>', '<C-v>', {
+    noremap = true,
+    desc = 'Visual block'
+})
 
 vim.keymap.set('n', '<ESC><ESC>', ':nohlsearch<CR><ESC>', {
     noremap = true,
@@ -218,14 +223,14 @@ vim.keymap.set('n', 'sa', ':%s/', {
 
 -- ---------------------------------------------------
 -- VSCode/Vim 条件分岐マッピング
-vim.keymap.set('n', 'cd', vim.g.vscode and function()
-    vim.cmd('call VSCodeNotify("editor.action.rename")')
-end or function()
-    -- VSCode環境では使用しない
-end, {
-    noremap = true,
-    silent = true
-})
+if vim.g.vscode then
+    vim.keymap.set('n', 'cd', function()
+        vim.cmd('call VSCodeNotify("editor.action.rename")')
+    end, {
+        noremap = true,
+        silent = true
+    })
+end
 
 vim.keymap.set('n', 'sd', vim.g.vscode and function()
     vim.cmd('call VSCodeNotify("workbench.action.splitEditorUp")')

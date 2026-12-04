@@ -65,7 +65,7 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 読み込み順: `base` → `mapping` → `config.lazy` → `function.toggleMotion` → `function.cleanShada` → `function.claudePrompt`
 
 - 起動時間を計測し、起動直後に `⚡ Neovim 起動時間: xx ms` を通知
-- Neovim 0.11+ のデフォルト LSP キーマップ `gri` / `grr` / `grn` / `gra` を削除（ReplaceWithRegister の `gr` と競合するため）。代替は LSP の `gx*` マッピング
+- Neovim 0.11+ のデフォルト LSP キーマップ `gri` / `grn` / `gra` / `grt` を削除（ReplaceWithRegister の `gr` と競合するため）。代替は LSP の `gx*` マッピング
 - デフォルトの `gx`（カーソル下の URL・パスを開く、n / x）を `gxx` に移動（LSP の `gx*` と前方一致して待たされるのを防ぐため）
 
 ---
@@ -139,6 +139,7 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 | `<C-j>` | ESC                       | i             |
 | `<C-c>` | ESC（InsertLeave も発火） | i, x          |
 | `<C-[>` | ノーマルモードへ          | t（非VSCode） |
+| `<M-v>` | 矩形選択（`<C-v>`。Windows Terminal では `Ctrl+V` が貼り付けになるため） | n, x |
 
 ### カーソル移動
 | キー              | 動作                  | モード |
