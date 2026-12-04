@@ -65,6 +65,8 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 
 読み込み順: `base` → `mapping` → `config.lazy` → `function.toggleMotion` → `function.cleanShada` → `function.claudePrompt` → `function.imeOff`
 
+`function.claudePrompt`: `claude-prompt-*.md` では、前の返答を引用表示にし、行を折り返さない（`nowrap`）。
+
 `function.imeOff`（Windows のみ）: 挿入モードを抜けたとき（`InsertLeave`）と、`claude-prompt-*.md` を開いて起動したときに、IME をオフにする。
 
 - 起動時間を計測し、起動直後に `⚡ Neovim 起動時間: xx ms` を通知

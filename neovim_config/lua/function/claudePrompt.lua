@@ -32,3 +32,11 @@ vim.api.nvim_create_autocmd("BufReadPost", {
         vim.bo[args.buf].modified = false
     end,
 })
+-- Claude Code の外部エディタで開いたときだけ、行を折り返さない
+vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = vim.api.nvim_create_augroup("ClaudePromptNoWrap", { clear = true }),
+    pattern = "claude-prompt-*.md",
+    callback = function()
+        vim.opt_local.wrap = false
+    end,
+})
