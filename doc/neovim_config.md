@@ -22,6 +22,7 @@ neovim_config/
     │   └── imeOff.lua        # Windows: 挿入モードを抜けたときと Claude の外部エディタを開いたときに IME をオフ
     └── plugins/              # lazy.nvim のプラグイン spec（ディレクトリごと import）
         ├── lazy_plugins.lua             # 編集系（共通）
+        ├── lazy_plugins_markdown_table.lua  # markdown の表の折り返し
         ├── lazy_plugins_denops.lua      # Denops 系
         ├── lazy_plugins_snacks.lua      # snacks.nvim
         ├── lazy_plugins_ui.lua          # gitsigns / neo-tree / lualine など
@@ -66,6 +67,8 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 読み込み順: `base` → `mapping` → `config.lazy` → `function.toggleMotion` → `function.cleanShada` → `function.claudePrompt` → `function.imeOff`
 
 `function.claudePrompt`: `claude-prompt-*.md` では、前の返答を引用表示にし、行を折り返さない（`nowrap`）。
+
+markdown の表は、`:MarkdownTableToggle`（`<leader>Mt`）でオンにすると、markdown-table-wrap.nvim がセル内で折り返して表示する（既定はオフ。本文は変えない）。オンの間は、そのバッファの render-markdown.nvim を止める。
 
 `function.imeOff`（Windows のみ）: 挿入モードを抜けたとき（`InsertLeave`）と、`claude-prompt-*.md` を開いて起動したときに、IME をオフにする。
 
