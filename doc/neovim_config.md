@@ -18,7 +18,8 @@ neovim_config/
     ├── function/
     │   ├── toggleMotion.lua  # :ToggleMotion
     │   ├── cleanShada.lua    # :CleanShada
-    │   └── claudePrompt.lua  # Claude Code の外部エディタの前の返答を引用表示にする
+    │   ├── claudePrompt.lua  # Claude Code の外部エディタの前の返答を引用表示にする
+    │   └── imeOff.lua        # Windows: 挿入モードを抜けたときと Claude の外部エディタを開いたときに IME をオフ
     └── plugins/              # lazy.nvim のプラグイン spec（ディレクトリごと import）
         ├── lazy_plugins.lua             # 編集系（共通）
         ├── lazy_plugins_denops.lua      # Denops 系
@@ -62,7 +63,9 @@ LSP サーバーと `tree-sitter` CLI は、初回起動時に mason-tool-instal
 
 ## init.lua
 
-読み込み順: `base` → `mapping` → `config.lazy` → `function.toggleMotion` → `function.cleanShada` → `function.claudePrompt`
+読み込み順: `base` → `mapping` → `config.lazy` → `function.toggleMotion` → `function.cleanShada` → `function.claudePrompt` → `function.imeOff`
+
+`function.imeOff`（Windows のみ）: 挿入モードを抜けたとき（`InsertLeave`）と、`claude-prompt-*.md` を開いて起動したときに、IME をオフにする。
 
 - 起動時間を計測し、起動直後に `⚡ Neovim 起動時間: xx ms` を通知
 - Neovim 0.11+ のデフォルト LSP キーマップ `gri` / `grn` / `gra` / `grt` を削除（ReplaceWithRegister の `gr` と競合するため）。代替は LSP の `gx*` マッピング
