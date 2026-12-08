@@ -14,3 +14,11 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
         vim.opt_local.foldcolumn = "1"
     end,
 })
+
+-- 表（pipe_table）も折りたためるようにする。nvim 本体の markdown の folds.scm に 1 行足して読み込み直す。
+-- 本体は見出しのまとまり・コードブロック・入れ子のリスト項目だけが対象。
+local base_file = vim.api.nvim_get_runtime_file("queries/markdown/folds.scm", false)[1]
+if base_file then
+    local base = table.concat(vim.fn.readfile(base_file), "\n")
+    vim.treesitter.query.set("markdown", "folds", base .. "\n(pipe_table) @fold\n")
+end
