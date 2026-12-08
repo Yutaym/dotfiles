@@ -80,7 +80,7 @@ vim.o.smartindent = true
 vim.o.autoindent = true
 
 vim.o.swapfile = false
-vim.o.foldenable = false
+vim.o.foldenable = true
 vim.o.title = true
 
 vim.o.whichwrap = vim.o.whichwrap .. "b,s,h,l,<,>,[,],~"
