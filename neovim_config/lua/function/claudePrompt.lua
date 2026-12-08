@@ -38,5 +38,11 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
     pattern = "claude-prompt-*.md",
     callback = function()
         vim.opt_local.wrap = false
+        -- 試し（2026/12/07）: treesitter で見出しごとに折りたたむ。左端の列（foldcolumn）をクリックか za で開閉。最初はすべて開いておく
+        vim.opt_local.foldmethod = "expr"
+        vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+        vim.opt_local.foldenable = true
+        vim.opt_local.foldlevel = 99
+        vim.opt_local.foldcolumn = "1"
     end,
 })
