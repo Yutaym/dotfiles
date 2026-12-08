@@ -89,7 +89,8 @@ vim.o.mouse = "a"
 vim.o.wrap = true
 vim.o.conceallevel = 0
 
-vim.o.foldmethod = "marker"
+vim.o.foldmethod = "indent"
+vim.o.foldlevel = 99
 vim.o.updatetime = 300
 
 vim.g.loaded_ruby_provider = 0
