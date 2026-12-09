@@ -1,0 +1,16 @@
+{
+  "_comment": "install_mcp.ps1 / install_mcp.sh が登録する MCP サーバー。os は windows / macos / linux。scope は local（実行したフォルダだけ）/ user（全部のフォルダ）。config は claude mcp add-json に渡す JSON。",
+  "servers": {
+    "windows-mcp": {
+      "os": ["windows"],
+      "scope": "local",
+      "description": "Windows のデスクトップ操作（UI Automation）。全権限で動くので、使うフォルダだけに登録する。PowerShell・Registry の道具は外し、テレメトリは止める。",
+      "config": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["windows-mcp", "serve", "--exclude-tools", "PowerShell,Registry"],
+        "env": { "ANONYMIZED_TELEMETRY": "false" }
+      }
+    }
+  }
+}

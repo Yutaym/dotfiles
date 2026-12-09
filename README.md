@@ -35,6 +35,7 @@ pwsh ~/dotfiles/powershell_config/install_powershell.ps1
 pwsh ~/dotfiles/neovim_config/install_nvim.ps1
 pwsh ~/dotfiles/vim_config/install_vim.ps1
 pwsh ~/dotfiles/claude_config/install_claude.ps1
+pwsh ~/dotfiles/claude_config/install_mcp.ps1         # MCP サーバー（mcp_servers.json）を登録。scope が local のものは実行したフォルダだけに登録される
 pwsh ~/dotfiles/claude_config/install_agy.ps1         # Antigravity CLI（agy）。公式インストーラを取得して確認してから実行する。ログインは導入後に対話型の agy で行う
 pwsh ~/dotfiles/winterminal_config/install_winterminal.ps1
 pwsh ~/dotfiles/tmux_config/install_tmux.ps1          # psmux 用（~/.psmux.conf にリンク）
@@ -50,6 +51,7 @@ bash ~/dotfiles/zsh_config/install_zsh.sh
 bash ~/dotfiles/neovim_config/install_nvim.sh   # Neovim 本体のインストールは Linux x86_64 のみ
 bash ~/dotfiles/vim_config/install_vim.sh
 bash ~/dotfiles/claude_config/install_claude.sh
+bash ~/dotfiles/claude_config/install_mcp.sh          # MCP サーバー（mcp_servers.json）を登録。macOS の computer use は Claude Code の /mcp で ON にする
 bash ~/dotfiles/claude_config/install_agy.sh          # Antigravity CLI（agy）。公式インストーラを取得して確認してから実行する。ログインは導入後に対話型の agy で行う
 bash ~/dotfiles/tmux_config/install_tmux.sh   # ~/.config/tmux/tmux.conf にリンクし、tpm を clone する
 ```
@@ -61,6 +63,7 @@ bash ~/dotfiles/tmux_config/install_tmux.sh   # ~/.config/tmux/tmux.conf にリ�
 - **デフォルトシェル**: PowerShell / zsh のインストーラーは、デフォルトシェルが pwsh / zsh でなければ変更手順を表示する（変更自体は手動）
 - **WSLENV**: PowerShell のインストーラーは、ユーザー環境変数 `WSLENV` に `USERPROFILE/p` を追加する（WSL の zsh が VS Code のパスを求めるのに使う）
 - **Claude Code**: `local-paths.md` は環境ごとに編集するため、リンクではなくコピーする（既存なら上書きしない）
+- **MCP サーバー**: `claude_config/mcp_servers.json` の一覧のうち、その OS 用のものを `claude mcp add-json` で `~/.claude.json` に登録する（`~/.claude.json` 自体は共有しない）。登録済みはスキップ（`-Force` / `--force` で登録し直す）。書き換える前に `~/.claude.json` を `~/.claude/backups/` に残す。`-Scope user` / `--scope user` で全フォルダに登録。登録後は Claude Code の再起動が要る
 
 ## ドキュメント
 
