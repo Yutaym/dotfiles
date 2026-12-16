@@ -18,6 +18,9 @@
 ## Claude の設定（settings.json）
 
 - `claude_config/settings.json`（`~/.claude/settings.json` の実体）は、全部の環境で共通に使う設定だけを書く。
-- そのマシンだけの設定（そのマシンのパスや、特定のリポジトリの説明を含む `autoMode`、そのマシンでだけ許可するコマンドなど）が `settings.json` に入っていたら、`~/.claude/settings.local.json`（git の管理外）に移して、`settings.json` からは外す。
+- そのマシンだけの設定（そのマシンのパスや、特定のリポジトリの説明を含む `autoMode`、そのマシンでだけ許可するコマンドなど）が `settings.json` に入っていたら、`settings.json` から外す。
+  - 移す先: 特定のリポジトリだけの設定は、そのリポジトリの `.claude/settings.local.json` に移す。`~/.claude/settings.local.json`（git の管理外）は、ホームフォルダで起動したセッションでしか読まれない（公式ドキュメントの local scope）ので、ホームで使う設定だけを置く。
   - Claude Code が自動で `settings.json` に書き足した設定も、同じように扱う。
+- 全部のプロジェクトで効かせたいが一部のマシンにしかない Hook（iTerm2 の cc-status、Logi の `~/.claude/claude-desktop/hook.ps1` など）は、`settings.json` に置き、`f="$HOME/..."; [ -f "$f" ] || exit 0; ...` の形で、そのファイルがないマシンでは何もしないようにする。
+- 外部のアプリ（iTerm2・Logi など）が Hook を書き足すと、`~/.claude/settings.json` のリンクが普通のファイルに置き換わることがある。気づいたら dotfiles 版と比べて上の形で取り込み、リンクを張り直す（`install_claude.ps1` / `install_claude.sh`）。
   - 移したあとの `settings.json` が HEAD と中身が同じなら（並べ替えだけなら）、`git checkout -- claude_config/settings.json` で戻す。
