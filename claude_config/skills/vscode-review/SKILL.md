@@ -1,6 +1,6 @@
 ---
 name: vscode-review
-description: Claude Code の編集を VS Code の差分で確かめてから承認する「レビュー」を、プロジェクトごとにオン・オフする。オンにすると、そのプロジェクトの .claude/settings.local.json の permissions.ask に Edit(**)・Write(**) を足し、auto モードのままでも編集のたびに承認を求める（/ide でつないだ VS Code に差分のタブが開き、右上の ✓ / ✗ でも承認できる）。オフで足したルールだけを消す。「VS Code で差分を見ながら確認したい」「レビューをオンにして」「レビューをオフにして」「編集の前に承認させて」「/vscode-review」などと言われたときに使う。
+description: Claude の編集を VS Code の差分で確かめてから承認する「レビュー」を、プロジェクトごとにオン・オフする。「レビューをオンにして」「編集の前に承認させて」「/vscode-review」などと言われたときに使う。
 effort: low
 argument-hint: "on | off | status"
 ---

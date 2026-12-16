@@ -1,6 +1,6 @@
 ---
 name: ollama-ask
-description: 別の PC（既定は yutapc）の Ollama のローカル LLM に、要約・翻訳・分類・下書き・簡単なコードの確認などの軽い作業を任せる。同梱の ollama_ask.py でプロンプトとファイルを送り、答えを受け取る。「ollama に聞いて」「ローカル LLM に任せて」「qwen で〜して」「ollama のモデル一覧を出して」などと言われたときに使う。Claude Code 自体のモデルを Ollama に切り替える方法は、このスキルではなく下の「参考」を見る。
+description: 別の PC（既定は yutapc）の Ollama のローカル LLM に、要約・翻訳・下書きなどの軽い作業を任せる。「ollama に聞いて」「ローカル LLM に任せて」「qwen で〜して」などと言われたときに使う。
 effort: low
 argument-hint: "[モデル名] <頼む内容>"
 ---

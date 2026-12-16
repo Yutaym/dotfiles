@@ -1,6 +1,6 @@
 ---
 name: wiki-save
-description: ナレッジベース（WIKI_DIR、既定 ~/vaults/90_Wiki）にメモを保存・追記・整理するときの書き方の手順。フォルダとファイル名の決め方、frontmatter（type・tags・updated・sources）、既存ファイルへの追記と書き直し、大きさの目安、INDEX.md の更新をまとめている。90_Wiki のファイルを作る・直す・分ける・まとめる前に読む。「90_Wiki に保存して」「Wiki に記録して」「メモを整理して」などと言われたとき、または調べた結果を残すと判断したときに使う。
+description: 90_Wiki（WIKI_DIR）にメモを保存・追記・整理するときの書き方の手順。90_Wiki のファイルを作る・直す前、「90_Wiki に保存して」と言われたとき、調べた結果を残すと判断したときに読む。
 effort: low
 ---
 

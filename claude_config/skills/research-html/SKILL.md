@@ -1,6 +1,6 @@
 ---
 name: research-html
-description: 調べもの・調査・比較の結果を、図や表で読みやすい 1 枚の HTML ノートにまとめ、vault の 50_Resources/html_notes/ に保存し、00_Inbox に要点とリンクだけの索引ノート（type: note、group: research）を作る。頼まれたときだけ Artifact として公開し（スマホの Claude アプリでも見られる）、前に作った HTML ノートの追記・更新もする。既定の Markdown のノートは research-note を使い、このスキルは HTML を頼まれたときだけ使う。「HTML でまとめて」「調べたことを HTML のノートにして」「HTML レポートにして」「前の HTML ノートを更新して」「Artifact にして」「/research-html」などと言われたときに使う。
+description: 調べた結果を図や表入りの 1 枚の HTML ノートにして vault に保存する（頼まれたら Artifact で公開）。HTML を頼まれたときだけ使い、既定は research-note。「HTML でまとめて」「/research-html」などと言われたときに使う。
 argument-hint: "[まとめる内容・タイトル（省略すると直前の調べもの）]"
 ---
 

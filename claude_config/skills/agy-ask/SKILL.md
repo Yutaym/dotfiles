@@ -1,6 +1,6 @@
 ---
 name: agy-ask
-description: Google の Antigravity CLI（agy）に、要約・翻訳・調べもの・下書き・コードの確認などの作業を任せる。Claude の使用リミット（5 時間・週）が 80% 以上のときに軽い作業を外に回す判定（--check）もできる。「agy に聞いて」「Gemini に任せて」「Antigravity に頼んで」「使用量が多いので他の AI に回して」「リミットを見て振り分けて」などと言われたときに使う。
+description: Google の Antigravity CLI（agy）に、要約・翻訳・調べもの・下書きなどを任せる。使用リミットが 80% 以上のときに外へ回すかの判定（--check）もできる。「agy に聞いて」「Gemini に任せて」「リミットを見て振り分けて」などと言われたときに使う。
 effort: low
 argument-hint: "[モデル名] <頼む内容>"
 ---

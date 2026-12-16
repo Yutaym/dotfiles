@@ -1,6 +1,6 @@
 ---
 name: research-note
-description: 調べもの・調査・比較の結果を、人が読むための Obsidian のノートにまとめ、vault の 00_Inbox に新しく作る（type: note、group: research）。図は必要なときだけ Mermaid で描き、数値はグラフ、挿絵は comfyui-klein で生成して 50_Resources に入れる。自動では動かず、頼まれたときだけ使う。「調べたことをノートにまとめて」「この調査をノートにして」「調べものを見やすくまとめて」「/research-note」などと言われたときに使う。
+description: 調べた結果を Obsidian のノートにまとめ、vault の 00_Inbox に作る。頼まれたときだけ使う。「調べたことをノートにまとめて」「/research-note」などと言われたときに使う。
 argument-hint: "[まとめる内容・タイトル（省略すると直前の調べもの）]"
 ---
 

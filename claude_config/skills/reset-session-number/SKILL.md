@@ -1,6 +1,6 @@
 ---
 name: reset-session-number
-description: セッション番号（SNo）を、今のウィンドウ番号（WNo）にそろえ直す。番号の表 ~/.claude/session-numbers.json を書き換え、tmux（psmux）のウィンドウにいるセッションは SNo = WNo にし、ssh 先のセッションも対応が決まれば ssh ウィンドウの WNo にする。相手のセッションには何も送らない。「SNo を WNo に合わせて」「セッション番号をそろえて」「セッション番号を振り直して」「/reset-session-number」などと言われたときに使う。
+description: セッション番号（SNo）を今のウィンドウ番号（WNo）にそろえ直す。「SNo を WNo に合わせて」「セッション番号を振り直して」「/reset-session-number」などと言われたときに使う。
 effort: low
 ---
 
@@ -37,5 +37,5 @@ uv run --no-project python "$HOME/.claude/skills/reset-session-number/scripts/re
 
 ## 3. 決まり
 
-- 番号の書き方は CLAUDE.md の「セッション番号の書き方」「ウィンドウ番号の書き方」に従う（`SNo3（名前）`・`WNo3（名前）`）。
+- 番号の書き方は `~/dotfiles/claude_config/rules/notation.md` に従う（`SNo3（名前）`・`WNo3（名前）`）。
 - 番号はこのマシンだけのもの。ssh 先のマシンでは使わない（ssh 先の番号は ssh を開いた側のマシンで振る）。

@@ -1,6 +1,6 @@
 ---
 name: wiki-search
-description: ナレッジベース（WIKI_DIR、既定 ~/vaults/90_Wiki）と vault のノートから、関係する記録を探す手順と検索スクリプト。90_Wiki のファイル名・frontmatter（type・tags）・目次の説明・本文と、vault-notes の目次、vault の 90_Wiki 以外のノートを 1 回で探し、候補を点数順に返す。過去の調査・設定・決定・不具合の記録、ユーザーの環境や好み、vault のメモ・会議・日記を探すとき、「90_Wiki を見て」「前に調べた？」「メモを探して」などと言われたとき、または CLAUDE.md の決まりで 90_Wiki を見ると判断したときに使う。
+description: 90_Wiki と vault のノートから関係する記録を探す手順と検索スクリプト。過去の調査・設定・決定やユーザーの環境・好みを探すとき、「前に調べた？」「メモを探して」と言われたときに使う。
 ---
 
 # wiki-search

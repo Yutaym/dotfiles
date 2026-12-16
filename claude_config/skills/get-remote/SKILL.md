@@ -1,6 +1,6 @@
 ---
 name: get-remote
-description: Remote Control につながっている Claude Code のセッションを一覧にする。このマシンのセッション（番号 SNo 付き）と、ほかのマシンのセッションを分けて出す。相手のセッションには何も送らない。「/get-remote」「リモートコントロールのセッション一覧を出して」「Remote Control につながっているセッションは？」などと言われたときに使う。
+description: Remote Control につながっている Claude Code のセッションを、このマシン（SNo 付き）とほかのマシンに分けて一覧にする。「/get-remote」「Remote Control のセッション一覧を出して」などと言われたときに使う。
 effort: low
 ---
 
@@ -46,5 +46,5 @@ uv run --no-project python "$HOME/.claude/skills/session-overview/scripts/sessio
 
 ## 3. 決まり
 
-- 番号の呼び方は CLAUDE.md の「セッション番号の書き方」に従う（本文で番号に触れるときは `SNo3（名前）` の形）。
+- 番号の呼び方は `~/dotfiles/claude_config/rules/notation.md` に従う（本文で番号に触れるときは `SNo3（名前）` の形）。
 - 材料に無いこと（相手のマシン名・接続先など）は推測して書かない。

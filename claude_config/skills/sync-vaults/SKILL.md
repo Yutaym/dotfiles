@@ -1,6 +1,6 @@
 ---
 name: sync-vaults
-description: vault（VAULT_DIR、既定 ~/vaults）を同期する。90_Wiki（WIKI_DIR、private を含む）を SMB 共有先と双方向同期し、vault 全体（90_Wiki 以外）を git で commit / pull --rebase / push する。どのディレクトリで作業していても使える。「vault を同期」「vault を push」「メモを同期」「90_Wiki を同期」などと言われたとき、または VAULT_DIR（90_Wiki 以外）のファイルを編集した作業の区切りで git の同期に使う。
+description: vault を同期する（90_Wiki は SMB 共有と双方向、それ以外は git で commit / pull --rebase / push）。「vault を同期して」「90_Wiki を同期して」と言われたとき、VAULT_DIR（90_Wiki 以外）を編集した作業の区切りに使う。
 effort: medium
 argument-hint: "[wiki | git]（省略時は両方）"
 ---

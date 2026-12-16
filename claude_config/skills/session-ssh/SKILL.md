@@ -1,6 +1,6 @@
 ---
 name: session-ssh
-description: ~/.ssh/config の Host から接続先を選んでもらい、新しいターミナルのタブ（tmux の中では新しいウィンドウ）で ssh 接続して、接続先で Remote Control つきの Claude Code を名前付きで起動する。このマシンのセッションと同じように ListAgents / SendMessage で作業を頼める。「リモートで Claude を起動して」「〜のマシンでセッションを開いて」「ssh 先で Claude を動かして」などと言われたときに使う。スリープや再起動で切れた ssh のセッションをつなぎ直すとき（「ssh のセッションをつなぎ直して」「切れたリモートのセッションを開き直して」）にも使う。
+description: ~/.ssh/config の接続先に新しいタブで ssh し、Remote Control つきの Claude Code を名前付きで起動する。切れた ssh のセッションのつなぎ直しにも使う。「ssh 先で Claude を動かして」「〜のマシンでセッションを開いて」などと言われたときに使う。
 effort: medium
 argument-hint: "[接続先] [フォルダ] [作業]"
 ---

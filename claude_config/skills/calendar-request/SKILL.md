@@ -1,6 +1,6 @@
 ---
 name: calendar-request
-description: Claude に自動で実行させたい作業（依頼）を、Google カレンダーの「Claude」カレンダーに予定として記録する。Home_Mac_1 の vault-jobs（calendar-run）が、その時刻を過ぎた最初の毎時 5 分の回に、予定のタイトルと説明欄を依頼文にして claude -p で実行する。依頼を、会話を知らない Claude が読んでも実行できる文に整え、Mac 側で許可している操作で足りるかを確かめ、内容を確認してもらってから登録する。「Claude カレンダーに依頼を入れて」「〜時に Claude にやらせて」「自動実行の予定を登録して」「この作業をあとで自動でやって」などと言われたときに使う。
+description: Claude に自動で実行させたい作業を、Google カレンダーの「Claude」カレンダーに予定として登録する（Home_Mac_1 が時刻を過ぎたら claude -p で実行する）。「〜時に Claude にやらせて」「自動実行の予定を登録して」などと言われたときに使う。
 argument-hint: "[依頼の内容と日時（例: 明日 9 時に 〜を調べてまとめて）]"
 ---
 

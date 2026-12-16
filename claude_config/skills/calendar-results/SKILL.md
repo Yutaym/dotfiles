@@ -1,6 +1,6 @@
 ---
 name: calendar-results
-description: Google カレンダーの「Claude」カレンダーの予定を Home_Mac_1 が自動で実行した結果（vault-jobs の calendar-run）を、claude.ai の Google カレンダーコネクタで読んで見せ、見せた予定の未確認の印（🆕）を外す。「自動実行の結果を見せて」「Claude カレンダーの結果は？」「/calendar-results」などと言われたとき、またはセッション開始時に未確認の件数が表示されてユーザーが中身を知りたいときに使う。
+description: 「Claude」カレンダーの予定を自動実行した結果を読んで見せ、未確認の印（🆕）を外す。「自動実行の結果を見せて」「/calendar-results」と言われたとき、セッション開始時に未確認の件数が出て中身を知りたいときに使う。
 argument-hint: "[all（確認済みも含めて直近の分を見る）]"
 effort: low
 ---

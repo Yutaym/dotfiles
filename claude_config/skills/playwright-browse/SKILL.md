@@ -1,6 +1,6 @@
 ---
 name: playwright-browse
-description: Playwright CLI（@playwright/cli）で、Claude in Chrome が「safety restrictions」で開けないサイト（amazon.co.jp など）のページを読む。このPCの専用プロファイルの Chrome を開く方法（A）と、自宅 Windows（Home_Desktop_PC_1_win）の Chrome に ssh のポート転送と CDP で接続する方法（B）がある。ログインはユーザーが窓で手動で行う。「Playwright で Amazon の注文履歴を取って」「Claude in Chrome で開けないサイトを読んで」「自宅の Chrome に接続して読んで」「playwright-cli で〜」などと言われたときに使う。
+description: Claude in Chrome が safety restrictions で開けないサイト（amazon.co.jp など）を Playwright CLI で読む（専用プロファイル、または自宅 Windows の Chrome に CDP で接続）。「Playwright で〜」「Claude in Chrome で開けないサイトを読んで」などと言われたときに使う。
 effort: medium
 argument-hint: "[URL や取りたい情報] [local|home]"
 ---

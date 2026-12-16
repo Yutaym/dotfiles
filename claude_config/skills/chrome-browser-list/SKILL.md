@@ -1,6 +1,6 @@
 ---
 name: chrome-browser-list
-description: Claude in Chrome につながっているブラウザを、呼び名（例: Chrome Individual Win Desktop）で見分けて選ぶ。呼び名と deviceId の対応表を使い、今つながっている（稼働している）かを確かめ、表にない新しいブラウザは見分けて名前を付けて登録する。「Win Desktop の Chrome で開いて」「使えるブラウザを一覧にして」「ブラウザを登録して」などと言われたとき、または Claude in Chrome のブラウザを名前で選びたいときに使う。
+description: Claude in Chrome につながっているブラウザを呼び名で見分けて選ぶ・登録する。「Win Desktop の Chrome で開いて」「使えるブラウザを一覧にして」などと言われたときに使う。
 effort: low
 ---
 

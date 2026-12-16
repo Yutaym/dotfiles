@@ -1,6 +1,6 @@
 ---
 name: ssh-list
-description: ~/.ssh/config（と Include したファイル）から ssh の接続先を読み取り、No・Host・HostName・User・Port の表で表示する。接続はしない。読み取りの決まりは ssh-generate と同じ（`*` などのパターンと `# not suggest` の Host は出さない）。「ssh の接続先を一覧にして」「ssh の config を見せて」「どこに ssh できる？」などと言われたときに使う。
+description: ~/.ssh/config から ssh の接続先を読み、表で表示する（接続はしない）。「ssh の接続先を一覧にして」「どこに ssh できる？」などと言われたときに使う。
 effort: low
 argument-hint: "[絞り込む文字列]"
 ---
