@@ -39,11 +39,8 @@ claude_config/
     ├── sync-dotfiles/    # ~/.claude/skills/sync-dotfiles にリンク（dotfiles を push し、ssh の接続先でも pull するスキル）
     │   ├── SKILL.md
     │   └── scripts/
-    ├── sync-vaults/      # ~/.claude/skills/sync-vaults にリンク（vault の同期スキル）
-    │   └── SKILL.md
-    └── window-generate/  # ~/.claude/skills/window-generate にリンク（新しいタブでシェルを開いて移動するスキル）
-        ├── SKILL.md
-        └── scripts/
+    └── sync-vaults/      # ~/.claude/skills/sync-vaults にリンク（vault の同期スキル）
+        └── SKILL.md
 ```
 
 シェル側の関連設定:
@@ -305,23 +302,6 @@ vault（`VAULT_DIR`、既定 `~/vaults`）を同期するユーザースキル�
 - 接続先は、指定がなければ `AskUserQuestion`（複数選択）で選んでもらう。候補が 5 つ以上なら一覧の表を出し、選択肢にないものは Other に書いてもらう
 - tmux の中では、既定で開いたウィンドウ（複数なら最後のもの）に画面を切り替える。`-Background`（sh は `-b`）で切り替えない。ウィンドウは `new-window -P` で受け取った番号で指定する（psmux は `.` を含む名前を `-t` で取り違えるため）
 - 動作を確認したのは psmux（Windows）だけ。Windows Terminal はタブが開くところまで。ほかのターミナルは session-generate と同じ方法を使っているだけで未確認
-
-### window-generate
-新しいターミナルのタブ（tmux の中では新しいウィンドウ。ペイン分割を指定されたら専用ウィンドウ `shells` を分割して並べる）でシェルを開き、指定したフォルダに移った状態を作るユーザースキル。Claude Code は起動しない。「新しいウィンドウを作って」「〜のフォルダでウィンドウを開いて移動して」などと言われたときに、Claude が自動で使う。
-
-```text
-/window-generate [作業フォルダ] [ウィンドウ名]
-```
-
-| ファイル                    | 内容                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `scripts/launch-window.ps1` | Windows 用。起動先の判断は session-generate の `launch-session.ps1` と同じ                                 |
-| `scripts/start-shell.ps1`   | Windows の新しいタブの中で `pwsh -NoExit -File` で実行。Claude の環境変数を消してフォルダに移る          |
-| `scripts/launch-window.sh`  | macOS / Linux / WSL 用。session-generate の `launch-session.sh` をもとに、claude の代わりにログインシェルを開く |
-
-- tmux の中では、既定で開いたウィンドウに画面を切り替える（session-generate は切り替えない）。`-Background`（sh は `-b`）で切り替えない
-- Claude の中から開いたシェルは Claude のセッション固有の環境変数を引き継ぎ、そこで `claude` を起動すると子セッション扱いになるので、どの起動先でも消してからシェルを渡す
-- 動作を確認したのは psmux（Windows）だけ（切り替え、フォルダ、プロファイルの読み込み、変数の削除、`-Background`、`-Split` 2 回）
 
 ### session-kill
 同じマシンで動いている別の Claude Code のセッションを選んで終了するユーザースキル。「セッションを kill して」などと言われたときに、Claude が自動で使う。
