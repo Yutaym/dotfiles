@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 90_Wiki（WIKI_DIR）への保存を Claude に判断させる Hook。
 //   prompt: UserPromptSubmit で、人のメッセージのときだけ、保存の判断を思い出させる短い一行を渡す。
+//           「返答は日本語で書く」も入れる（2026/12/17 にユーザーが決めた。長いセッションで Opus 5.5 の返答が英語になることがあったため）。
 //   stop:   Stop で、次のどちらかに当たれば、1 回だけ止めて直させる（両方なら 1 回にまとめる）。
 //           - 調べもの（WebFetch / WebSearch / サブエージェント）をしたか、人のメッセージに覚えておく情報がはっきりあるのに、
 //             90_Wiki に何も書いていない
@@ -28,7 +29,7 @@ if (mode === "prompt") {
   console.log(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: "UserPromptSubmit",
-      additionalContext: "（Hook）覚えておく情報があれば 90_Wiki に保存する。",
+      additionalContext: "（Hook）返答は日本語で書く。覚えておく情報があれば 90_Wiki に保存する。",
     },
   }));
   process.exit(0);
