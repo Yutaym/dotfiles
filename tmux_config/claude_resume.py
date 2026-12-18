@@ -13,6 +13,8 @@
   restore  記録の各セッションについて、同じ場所のペインがシェル（pwsh・bash など）のままで、ウィンドウ名か作業フォルダが記録と
            合うときだけ、そのペインに「cd <作業フォルダ>; claude --resume <ID> -n <名前> ...」を打ち込んで実行する。
            その会話がもう動いているとき・ペインで別のものが動いているときは何もしない。
+           打ち込む前に、claude --version が通るまで待つ（3 秒おき、最長 120 秒。npm 版の自動更新中に claude.exe が
+           ない時間があり、復元と重なると全部失敗するため。2026-12-18 に足した）。
            resurrect の復元のあとに呼ぶ（psmux: resurrect_restore.ps1、tmux: @resurrect-hook-post-restore-all）。
            再起動前の記録（下の preboot）がまだ復元されていなければ、そちらを使い、使ったら「復元済み」にする。
   prepare  再起動前の resurrect の保存がまだ復元されていなければ、resurrect の last をその写しに向ける（復元の前に呼ぶ。
@@ -328,6 +330,41 @@ def same_path(a, b):
     return n(a) == n(b)
 
 
+def claude_ready():
+    """claude が実際に起動できるか（claude --version が通るか）。"""
+    exe = shutil.which("claude")  # 更新中は npm の shim ごと消えることもあるので、毎回探し直す
+    if not exe:
+        return False
+    try:
+        return subprocess.run([exe, "--version"], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def wait_claude(timeout=120, interval=3):
+    """claude が起動できるようになるまで待つ。起動できれば True。
+    npm 版の claude は、自動更新のあいだ bin/claude.exe がない時間がある（2026-12-18 に約 27 秒。復元と重なり
+    claude --resume が「claude.exe は認識されません」で全部失敗した。90_Wiki の psmux-plugins-installed）。"""
+    end = time.time() + timeout
+    shown = False
+    while not claude_ready():
+        if time.time() >= end:
+            return False
+        if not shown:
+            tmux("display-message", "claude-resume: claude を起動できません（更新中？）。起動できるまで待ちます")
+            print("claude-resume: claude を起動できないので待つ", flush=True)
+            shown = True
+        time.sleep(interval)
+    return True
+
+
+def eligible(e, p, running):
+    """そのペインに claude --resume を打ち込んでよいか。"""
+    cmd = (p or {}).get("command", "").lower().removesuffix(".exe")
+    return bool(e["sessionId"] not in running and p and cmd in SHELLS and (
+        p["window_name"] == e["window_name"] or same_path(p["path"], e["cwd"])))
+
+
 def restore():
     info = snapshot()
     use_preboot = pending(info) and info.get("claude") and os.path.exists(info["claude"])
@@ -340,15 +377,19 @@ def restore():
             finish(info)
         tmux("display-message", "claude-resume: 記録がありません")
         return
+    entries = rec.get("entries", [])
     running = {d["sessionId"] for d in live_sessions()}
     by_target = {p["target"]: p for p in panes().values()}
+    ready = True
+    if any(eligible(e, by_target.get(e["target"]), running) for e in entries):
+        ready = wait_claude()
+        running = {d["sessionId"] for d in live_sessions()}  # 待つあいだに変わったかもしれないので調べ直す
+        by_target = {p["target"]: p for p in panes().values()}
     done, skipped = [], []
-    for e in rec.get("entries", []):
+    for e in entries:
         label = e.get("name") or e["sessionId"][:8]
         p = by_target.get(e["target"])
-        cmd = (p or {}).get("command", "").lower().removesuffix(".exe")
-        if e["sessionId"] in running or not p or cmd not in SHELLS or not (
-                p["window_name"] == e["window_name"] or same_path(p["path"], e["cwd"])):
+        if not eligible(e, p, running):
             skipped.append(label)
             continue
         args = ["claude", "--resume", e["sessionId"]] + (["-n", e["name"]] if e.get("name") else []) + e.get("flags", [])
@@ -364,6 +405,8 @@ def restore():
     msg = ("claude-resume（再起動前の記録）: " if use_preboot else "claude-resume: ") + f"{len(done)} 件を再開" + (f"（{', '.join(done)}）" if done else "")
     if skipped:
         msg += f"、{len(skipped)} 件は対象外"
+    if not ready:
+        msg += "（claude を 120 秒待っても起動できなかった。起動できるようになったら打ち直す）"
     tmux("display-message", msg)
     print(msg)
 
