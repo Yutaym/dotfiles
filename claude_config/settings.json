@@ -304,6 +304,7 @@
     "command": "sh ~/dotfiles/claude_config/statusline.sh subagent-statusline.mjs"
   },
   "alwaysThinkingEnabled": true,
+  "model": "opus",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
