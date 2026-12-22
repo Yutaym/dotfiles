@@ -14,13 +14,13 @@ uv run --no-project python "<このスキルのフォルダ>/scripts/wiki_search
 ```
 
 - 探すもの（既定 `--scope all`）: 90_Wiki の各ファイル（ファイル名・frontmatter の type と tags・最初の見出し・フォルダの INDEX.md の説明・本文）、private/、vault-notes/ の目次の行、vault の 90_Wiki 以外のノート。外すのは `.git`・`.obsidian`・`.trash`・`.sync-*`。
-- 語はすべて含むもの（AND）を探す。大文字小文字は区別しない。点数は、ファイル名 > tags > 見出し > 目次の説明 > type > 本文の順に高い。
+- 語をすべて含むものを先に、一部だけ含むもの（「1/2 語」と出る）を後ろに出す。全角半角・大文字小文字・空白・ハイフンの違いは無視し、同義語の表（`90_Wiki/vault/search-synonyms.md`）の言い換えも一緒に探す。点数は、ファイル名 > tags > 見出し > 目次の説明 > type > 本文の順に高い。
 - 出力は 1 候補 1〜2 行（点数・種類・パス・type・updated・説明、本文の一致した 1 行）。private/ は本文の行を出さない。
 - Windows で文字化けするときは `PYTHONIOENCODING=utf-8` を付ける。
 - `WIKI_DIR` / `VAULT_DIR` の環境変数があればそれを使う（既定は `~/vaults/90_Wiki`、`~/vaults`）。
 
 語の選び方:
-- 製品名・コマンド名・エラー文の要点など、具体的な語を 1〜3 個にする。日本語と英語の両方の言い方を思いつくなら、別々に試すか `--any` で並べる（例: `vim ヴィム --any`）。
+- 製品名・コマンド名・エラー文の要点など、具体的な語を 1〜3 個にする。言い換えは表にあれば自動で探す。表になさそうなら `--any` で並べる（例: `vim ヴィム --any`）。
 - 種類がはっきりしていれば `--type`（research / troubleshooting / setup / rule / record）で絞る。例: 不具合なら `--type troubleshooting`、決まりなら `--type rule`。
 - 話題のフォルダが分かっていれば `--folder`（claude-code・terminal・machines など）で絞る。
 - vault のメモ・会議・日記だけを探すなら `--scope vault`、90_Wiki だけなら `--scope wiki`。
@@ -41,5 +41,6 @@ uv run --no-project python "<このスキルのフォルダ>/scripts/wiki_search
 
 ## 4. 見つけたあと
 
+- 最初の語で見つからず、別の語で見つかったときは、その 2 つの語を `90_Wiki/vault/search-synonyms.md` に足す（意味の広い語は足さない）。
 - 返答で 90_Wiki の記録を使ったら、そのファイルのパスを添える。
 - 記録が古い・まちがっていると分かったら、wiki-save スキルの手順で直す（ユーザーが決めたことは、確かめてから直す）。
