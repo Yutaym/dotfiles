@@ -90,6 +90,7 @@ uv run --no-project python "<このスキルのフォルダ>/scripts/remote-over
     - プロセスごと強制終了したセッションは対象にしない（2026/12/03 にユーザーが決めた。対象は作業の途中での中断）。
   - 🟤 そのほかの値（例: `🟤 **offline**`。2026/12/03 に 🟣 を中断に使うことにして変えた）
 - **場所:** フォルダと、どこで動いているかを書く（例: `claudeWS / tmux 0:8`、`claudeWS / terminal`、`dotfiles / その他（VS Code）`）。どこで動いているかは、スクリプトの `場所:` の行で分かる（claude の親プロセスから判断する）。
+  - バックグラウンドのセッション（会話中に ← で agent view を開くと移る）は、`場所:` が `tmux (0:2/Bg 名前)` なら `claudeWS / tmux 0:2/Bg`、`Bg`（元のウィンドウが分からない）なら `claudeWS / Bg` と書く（2026/12/23 にユーザーが「0:2/Bg のようにしてバックグラウンドであることを明示」と決めた）。元のウィンドウの行とまとめなくてよい。
   - `tmux (0:8 claudews-tabkey)` → `tmux 0:8`（tmux のセッション 0・ウィンドウ番号 8）。`ListAgents` の `@ID` / `%ID` ではなく、この番号を書く（psmux では番号のほうが確実なため）。
   - `terminal (windowsterminal)` → `terminal`（tmux の外のターミナルのタブ）。
   - `other (code)` → `その他（VS Code）`。`code` 以外は、プロセス名をそのまま括弧に書く。

@@ -24,7 +24,8 @@ import shutil
 import subprocess
 import sys
 
-LOC_RE = re.compile(r"^tmux \(([^:]+):(\d+) ?(.*)\)$")
+# バックグラウンドの「tmux (0:2/Bg 名前)」は、元のウィンドウの番号を使わせないので一致させない
+LOC_RE = re.compile(r"^tmux \(([^:]+):(\d+)(?: (.*))?\)$")
 
 
 def load_module(name, path):

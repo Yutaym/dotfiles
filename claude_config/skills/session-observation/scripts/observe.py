@@ -308,6 +308,15 @@ class WaitLog:
         except OSError:
             pass
 PLACE_RE = re.compile(r"^tmux \((\S+)")
+# バックグラウンドのセッション (session-overview.py の bg_location): 「tmux (0:2/Bg 名前)」か「Bg」
+BG_RE = re.compile(r"^(?:tmux \([^ )]+/Bg\b|Bg$)")
+
+
+def bg_mark(item, where):
+    """移る先 (「0:2」か None) に、バックグラウンドなら「/Bg」を付けて返す (表の「場所」に出す形)。"""
+    if not BG_RE.match(item.get("location") or ""):
+        return where
+    return f"{where}/Bg" if where else "Bg"
 
 
 def place(item, host=None, windows=None):
@@ -317,11 +326,13 @@ def place(item, host=None, windows=None):
         # (別のセッションのウィンドウを指してしまうため。2026/11/30 にユーザーが決めた)
         named = [w for w in windows or [] if w.split(" ", 1)[-1] == item.get("name")]
         wins = ", ".join(w.split(" ", 1)[0] for w in named) or "?"
-        return f"{host}:{folder} / ssh {wins}"
+        return f"{host}:{folder} / ssh {bg_mark(item, wins)}"
     loc = item.get("location") or "不明"
     m = PLACE_RE.match(loc)
     if m:
         return f"{folder} / tmux {m.group(1)}"
+    if loc == "Bg":
+        return f"{folder} / Bg"
     if loc.startswith("terminal"):
         return f"{folder} / terminal"
     if loc.startswith("other (code)"):
@@ -662,7 +673,7 @@ def target(item, host=None, windows=None):
         wins = [w.split(" ", 1)[0] for w in named]
         return wins[0] if wins else None
     m = PLACE_RE.match(item.get("location") or "")
-    return m.group(1) if m else None
+    return m.group(1).removesuffix("/Bg") if m else None
 
 
 def line_targets(lines, targets, boxed=True):

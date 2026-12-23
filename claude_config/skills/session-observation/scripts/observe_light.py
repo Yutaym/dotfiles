@@ -73,7 +73,7 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
             state = Text("返事待ち", style="bold red")
         elif str(state.style) == "red":
             state = Text("返事待ち?", style="red")
-        table.add_row(no, state, where or "-", style=style)
+        table.add_row(no, state, ob.bg_mark(item, where) or "-", style=style)
 
     width, height = console.size
     buf = StringIO()

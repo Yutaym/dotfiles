@@ -337,11 +337,33 @@ def apply_dialog(item, pid, procs):
     return item
 
 
+def bg_location(pid, procs, panes):
+    """バックグラウンド (kind が bg) のセッションなら場所を返す。そうでなければ None。
+    会話中に ← で agent view を開くと、会話は daemon の下の bg のセッションに移り、元の claude の記録に
+    parkedJobId (移した先の jobId) が残る。元が tmux で動いていれば「tmux (0:2/Bg 名前)」、分からなければ「Bg」
+    (ウィンドウ番号は推測しない)。"""
+    sessions = load_sessions(set())
+    me = next((s for s in sessions if s.get("pid") == pid), None)
+    if not me or me.get("kind") != "bg":
+        return None
+    job = me.get("jobId")
+    for s in sorted(sessions, key=lambda s: s.get("updatedAt") or 0, reverse=True):
+        if job and s.get("parkedJobId") == job and s.get("kind") != "bg" and is_alive(s, procs):
+            origin = location(int(s.get("pid") or 0), procs, panes)
+            if origin.startswith("tmux ("):
+                where, sep, window = origin[6:-1].partition(" ")
+                return f"tmux ({where}/Bg{sep}{window})"
+    return "Bg"
+
+
 def location(pid, procs, panes):
-    """claude の親プロセスから、どこで動いているか (tmux / terminal / other) を返す。"""
+    """claude の親プロセスから、どこで動いているか (tmux / terminal / other) を返す。バックグラウンドは bg_location。"""
     me = procs.get(pid)
     if not me:
         return "不明 (プロセスが見つからない)"
+    bg = bg_location(pid, procs, panes)
+    if bg:
+        return bg
     parent = procs.get(me[1])
     if parent and parent[0] in SHELLS:
         if me[1] in panes:
