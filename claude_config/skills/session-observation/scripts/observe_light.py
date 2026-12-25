@@ -81,7 +81,8 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
             legacy_windows=False).print(table)
     lines = buf.getvalue().rstrip("\n").split("\n")
     cal = ob.calendar_count(overview)
-    body = max(3, height - 1 - len(notes) - (1 if cal else 0))
+    reminders = ob.reminder_lines(overview, light=True)
+    body = max(3, height - 1 - len(notes) - len(reminders) - (1 if cal else 0))
     view["page"] = body
     view["offset"] = max(0, min(view["offset"], len(lines) - body))
     view["targets"] = ob.line_targets(lines, [r[3] for r in rows], boxed=False)
@@ -96,6 +97,7 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
                            no_wrap=True, overflow="ellipsis")
     parts = [header, Text.from_ansi("\n".join(shown))]
     parts += [Text(n, style="red", no_wrap=True, overflow="ellipsis") for n in notes]
+    parts += [Text(text, style=style, no_wrap=True, overflow="ellipsis") for text, style in reminders]
     if cal:  # 幅 24 列ほどなので短く、見出しではなく別の行に出す
         parts.append(Text(f"📅 未確認 {cal} 件", style="bold yellow", no_wrap=True, overflow="ellipsis"))
     return Group(*parts)

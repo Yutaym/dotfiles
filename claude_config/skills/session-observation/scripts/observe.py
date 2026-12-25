@@ -20,6 +20,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -214,6 +215,97 @@ class Calendar(threading.Thread):
 
 def calendar_count(overview):
     return getattr(overview, "CALENDAR_COUNT", None)
+
+
+# ---------- 予定のリマインダー (2026/12/25 にユーザーが決めた) ----------
+
+REMIND_INTERVAL = 300   # 予定を読み直す間隔 (秒)
+REMIND_LEAD = 30 * 60   # 開始の何秒前から出すか
+REMIND_URGENT = 10 * 60  # 開始の何秒前から強調するか
+REMIND_AFTER = 5 * 60   # 開始の何秒後に消すか
+REMIND_STALE = 15 * 60  # これより長く読めなければ、その旨を出す
+REMIND_MAX = 3          # 出す件数
+REMIND_HOST = "Home_Mac_1"
+REMIND_TOKEN = os.path.join(os.path.expanduser("~"), ".config", "vault-jobs", "gcal-token.json")
+REMIND_SCRIPT = os.path.join(os.path.expanduser("~"), "vaults", "98_Scripts", "vault-jobs", "run.py")
+REMIND_COMMAND = ("cd ~/vaults/98_Scripts/vault-jobs && PATH=$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin:$PATH "
+                  "uv run --quiet --script run.py calendar-upcoming")
+
+
+class Reminder(threading.Thread):
+    """Google カレンダーの近い予定を、vault-jobs の calendar-upcoming で読む。Claude は使わない。
+    このマシンに Google のトークンがあれば直接読み、なければ ssh で Home_Mac_1 に読ませる (2026/12/25 にユーザーが決めた)。
+    別のスレッドで読むので、遅くても失敗しても描き直しは止まらない。失敗したときは前に読んだ予定を使い続ける。
+    予定の中身はメモリだけに持ち、ファイルやログには書かない。"""
+
+    def __init__(self, overview, use_ssh):
+        super().__init__(daemon=True)
+        self.ov, self.use_ssh = overview, use_ssh
+
+    def command(self):
+        """予定を読むコマンド。読む手段のないマシンでは None。"""
+        if os.path.exists(REMIND_TOKEN) and os.path.exists(REMIND_SCRIPT):
+            uv = shutil.which("uv") or os.path.join(os.path.expanduser("~"), ".local", "bin", "uv")
+            return [uv, "run", "--quiet", "--script", REMIND_SCRIPT, "calendar-upcoming"]
+        if not self.use_ssh:
+            return None
+        # ~/.ssh/config に Home_Mac_1 がないマシンでは、ホスト名が置き換わらずにそのまま返る
+        res = subprocess.run(["ssh", "-G", REMIND_HOST], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=10)
+        if f"hostname {REMIND_HOST.lower()}" in res.stdout.lower().splitlines():
+            return None
+        return ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", REMIND_HOST, REMIND_COMMAND]
+
+    def fetch(self, command):
+        res = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=60)
+        if res.returncode:
+            raise RuntimeError("calendar-upcoming failed")
+        line = next(x for x in reversed(res.stdout.splitlines()) if x.startswith("["))
+        clean = lambda v: "".join(c for c in str(v or "") if c.isprintable())  # noqa: E731  端末の制御文字を除く
+        return [{"start": float(e["start"]), "end": float(e["end"]), "title": clean(e["title"]), "location": clean(e.get("location"))}
+                for e in json.loads(line)]
+
+    def run(self):
+        # light 版にも渡るよう、件数 (CALENDAR_COUNT) と同じく overview モジュールに持たせる: (予定, 最後に読めた時刻)
+        self.ov.REMINDERS = ([], time.time())
+        while True:
+            wait = REMIND_INTERVAL
+            try:
+                # 読み方は毎回決め直す (監視画面を開いたままログインしても、次の回から直接読む)
+                command = self.command()
+                self.ov.REMINDERS = (self.fetch(command) if command else [], time.time())
+            except Exception:  # noqa: BLE001  何が起きても監視画面は続け、早めに読み直す
+                wait = 60
+            time.sleep(wait)
+
+
+def reminder_lines(overview, light=False, now=None):
+    """リマインダーの行 [(文, 色)]。残り時間は描くたびに計算する。"""
+    state = getattr(overview, "REMINDERS", None)
+    if not state:
+        return []
+    events, fetched = state
+    now = now or time.time()
+    clock = lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M")  # noqa: E731
+    out = []
+    for e in sorted(events, key=lambda e: e["start"]):
+        left = e["start"] - now
+        if not -REMIND_AFTER < left <= REMIND_LEAD:
+            continue
+        minutes = int(-left // 60) if left <= 0 else int(-(-left // 60))  # 開始前は切り上げ
+        if light:
+            # 幅が狭いので、残り時間も「開始」も出さずに件名を長く出す (2026/12/25 にユーザーが決めた)
+            text = f"⏰ {clock(e['start'])} {e['title']}"
+        else:
+            when = f"あと {minutes} 分" if left > 0 else f"開始 {minutes} 分" if minutes else "開始"
+            place_text = f"（{e['location']}）" if e["location"] else ""
+            text = f"⏰ {when}  {clock(e['start'])}–{clock(e['end'])} {e['title']}{place_text}"
+        out.append((text, "bold red" if left <= REMIND_URGENT else "bold yellow"))
+    out = out[:REMIND_MAX]
+    if now - fetched > REMIND_STALE:
+        out.append(("⏰ 予定を読めない" if light else f"⏰ 予定を読めない（最後に読めたのは {clock(fetched)}）", "red"))
+    return out
 
 
 # ---------- 表を作る ----------
@@ -496,7 +588,8 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
             legacy_windows=False).print(table)
     lines = buf.getvalue().rstrip("\n").split("\n")
     cal = calendar_count(overview)
-    body = max(3, height - 2 - len(notes) - (1 if cal else 0))
+    reminders = reminder_lines(overview)
+    body = max(3, height - 2 - len(notes) - len(reminders) - (1 if cal else 0))
     view["page"] = body
     view["offset"] = max(0, min(view["offset"], len(lines) - body))
     view["targets"] = line_targets(lines, [r[3] for r in rows])
@@ -519,10 +612,11 @@ def render(console, view, local, remote_result, remote_updated, args, overview, 
         (SWITCH_TEXT["full"], "bold reverse"), " ", ("session-observation", "bold"), f"  更新 {now}  このマシン: {args.interval:g}秒ごと  {remote_info}  ",
         (summary, "cyan"), (position, "bold magenta"), (typed_info(view), "bold reverse"), no_wrap=True, overflow="ellipsis",
     )
-    footer = Text("クリック / 番号+Enter: そのウィンドウへ  スクロール: ↑↓ ホイール PgUp/PgDn Home/End (j/k)  止める: q / Ctrl+C / observe.py --stop",
+    footer = Text("クリック / 番号+Enter: そのウィンドウへ  スクロール: ↑↓ ホイール PgUp/PgDn Home/End (j/k)  止める: q / x / Ctrl+X / Ctrl+C",
                   style="dim", no_wrap=True, overflow="ellipsis")
     parts = [header, Text.from_ansi("\n".join(shown))]
     parts += [Text("・" + n, style="red", no_wrap=True, overflow="ellipsis") for n in notes]
+    parts += [Text(text, style=style, no_wrap=True, overflow="ellipsis") for text, style in reminders]
     # 見出しはペインの幅で切れるので、カレンダーの未確認は見出しではなく、表の下の別の行に出す (2026/11/10)
     if cal:
         parts.append(Text(f"📅 Claude カレンダーの未確認 {cal} 件（/calendar-results）", style="bold yellow", no_wrap=True, overflow="ellipsis"))
@@ -539,7 +633,10 @@ ESCAPES = {
     "[A": "up", "[B": "down", "[5~": "pgup", "[6~": "pgdn",
     "[H": "home", "[1~": "home", "OH": "home", "[F": "end", "[4~": "end", "OF": "end",
 }
+# IME がオンで m や x が届かないときのために、Ctrl+M (切り替え) と Ctrl+X (終了) でも動くようにする (2026/12/25 にユーザーが決めた)。
+# Ctrl+M は端末では Enter と同じ文字で届くので、切り替えは handle_key の enter で行う (番号を打っていないとき)
 LETTERS = {"k": "up", "j": "down", " ": "pgdn", "b": "pgup", "g": "home", "G": "end", "q": "quit", "\x03": "quit",
+           "x": "quit", "\x18": "quit",
            "m": "switch", "\r": "enter", "\n": "enter", "\x08": "backspace", "\x7f": "backspace",
            **{d: ("digit", d) for d in "0123456789"}}
 
@@ -706,6 +803,7 @@ def click(view, row):
 def handle_key(view, key):
     """Keys が積んだものを 1 つ処理する (quit は呼び出し元で扱う)。
     クリック: その行のウィンドウへ。数字を打って Enter: その No のウィンドウへ (打っている番号は view["typed"])。
+    数字を打っていないときの Enter (Ctrl+M も同じ文字で届く): 通常版と light の切り替え。
     Backspace で 1 文字消す。そのほかはスクロール。"""
     if isinstance(key, tuple):
         kind, value = key
@@ -722,7 +820,10 @@ def handle_key(view, key):
         view["switch"] = True  # m キー: クリックと同じく、通常版と light を切り替える (main が行う)
     elif key == "enter":
         typed = view.pop("typed", "")
-        jump((view.get("numbers") or {}).get(typed))
+        if typed:
+            jump((view.get("numbers") or {}).get(typed))
+        else:
+            view["switch"] = True
     elif key == "backspace":
         view["typed"] = view.get("typed", "")[:-1]
     else:
@@ -844,6 +945,7 @@ def main(mode="full", light_render=None):
         remote.start()
 
     Calendar(overview, args.remote_interval, not args.no_remote).start()
+    Reminder(overview, not args.no_remote).start()
 
     token = take_lock()
     console = Console()
