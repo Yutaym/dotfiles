@@ -9,6 +9,8 @@
 要約そのものは、この出力を読んだ Claude が書く。
 --json を付けると、同じ材料を JSON で出す (session-observation スキルが、ssh の接続先でも読むのに使う)。
 JSON には、プロセスが生きているかどうか (alive) も入る。
+--waiting (-w) を付けると、生きているセッションのうち、返信が必要なもの (返事待ち・返事待ち?・本体のダイアログ) と、
+判定できなかったもの (不明) だけを出す。
 
 注意: sessions/*.json と会話の記録の形式は Claude Code の内部形式で、公式には
 「バージョンによって変わる」とされている。項目が取れなくなったら、このスクリプトを直す。
@@ -479,6 +481,8 @@ def main():
     parser.add_argument("--prompts", type=int, default=2, help="最初と最後から出す依頼の件数")
     parser.add_argument("--chars", type=int, default=300, help="依頼・返答を切り詰める文字数")
     parser.add_argument("--json", action="store_true", help="材料を JSON で出す")
+    parser.add_argument("-w", "--waiting", action="store_true",
+                        help="返信が必要なセッション (と、判定できなかったもの) だけを出す。生きているものだけを見る")
     parser.add_argument("--no-number", action="store_true",
                         help="番号を振らない (ssh の接続先で動かすとき。番号は ssh を開いた側のマシンで振る)")
     parser.add_argument("--wait-number", type=float, metavar="秒",
@@ -492,11 +496,21 @@ def main():
         print(wait_number(args.names[0], args.since, args.wait_number) or "-")
         return
 
+    if args.waiting and args.json:
+        parser.error("--waiting と --json は一緒に使えない (--json の wait の値で選ぶ)")
+
     sessions = load_sessions(set(args.names))
     procs, panes = process_table(), tmux_panes()
     numbers = {} if args.no_number else local_numbers(procs)
     if args.json:
         print_json(sessions, procs, panes, args.prompts, args.chars, numbers)
+        return
+    if args.waiting:
+        items = json_items(sessions, procs, panes, args.prompts, args.chars, numbers)
+        for name in args.names:
+            if not any(i["name"] == name and i["alive"] for i in items):
+                print(f"## {name}\n(このマシンの生きているセッションに見つからない)\n")
+        print_waiting([i for i in items if i["alive"]], "このマシン")
         return
     found = {s.get("name") for s in sessions}
     for name in args.names:
@@ -730,8 +744,50 @@ def tail_for_judging(text, n=5):
     return "\n".join(clip(ln) for ln in lines[-n:])
 
 
+def waiting_kind(item):
+    """--waiting で出すか。「返事待ち」「返事待ち?」(judge_waiting のとおり) か「不明」、出さないものは None。
+    不明は、会話記録がなく、状態からも作業中・返事待ちと言えないもの (2026/12/25 にユーザーが、表に「不明」の行として入れると決めた)。"""
+    label = wait_label(item)
+    if label != "なし":
+        return label
+    return "不明" if not item.get("transcript") and item.get("status") not in BUSY else None
+
+
+def print_waiting(items, where, prefix=""):
+    """返信が必要なもの → 不明の順 (同じ中は番号の順) に、表を書くための材料を出す。最後に件数を出す。
+    items は --json の要素と同じ形。ssh の接続先の分は remote-overview.py が、このマシンの番号を入れて呼ぶ。"""
+    order = {"返事待ち": 0, "返事待ち?": 0, "不明": 1}
+    picked = [(k, i) for k, i in ((waiting_kind(i), i) for i in items) if k]
+    picked.sort(key=lambda p: (order[p[0]], p[1].get("number") or 9999))
+    for kind, i in picked:
+        if prefix:
+            print(prefix)
+        print(f"## {i.get('name')}{' (このセッション)' if i.get('self') else ''}")
+        print(f"番号: {i.get('number') or '-'} / ID: {i.get('sessionId')}")
+        print(f"判定: {kind}")
+        print(f"状態: {i.get('status')} / フォルダ: {i.get('cwd')}")
+        print(f"場所: {i.get('location')}")
+        if not i.get("transcript"):
+            print(f"起動: {local_time(i.get('startedAt'))} / 会話記録: なし")
+        else:
+            print(f"タイトル: {i.get('title') or '-'} / 最後の会話: {local_time(i.get('lastTime'))}")
+            for p in i.get("prompts") or []:
+                print(f"  [{local_time(p['time'])} {'ユーザー' if p['origin'] == 'human' else '別セッション'}] {p['text']}")
+            reply = i.get("lastReply")
+            if reply:
+                print(f"  最後の返答 [{local_time(reply['time'])}] {reply['text']}")
+                print("  返答の末尾:\n" + "\n".join("    " + ln for ln in (reply.get("tail") or "").splitlines()))
+        print(f"最後の動きの文: {move_note(i) or '-'}\n")
+    unknown = sum(k == "不明" for k, _ in picked)
+    print(f"# 集計 ({where}): 返信が必要 {len(picked) - unknown} 件 / 不明 {unknown} 件 / 調べたセッション {len(items)} 件")
+
+
 def print_json(sessions, procs, panes, n, chars, numbers):
-    """セッションごとの材料を JSON の配列で出す。時刻はミリ秒のエポック時刻か ISO 形式のまま。
+    print(json.dumps(json_items(sessions, procs, panes, n, chars, numbers), ensure_ascii=False))
+
+
+def json_items(sessions, procs, panes, n, chars, numbers):
+    """セッションごとの材料 (--json で出す配列) を作る。時刻はミリ秒のエポック時刻か ISO 形式のまま。
     lastReply.tail は、返答の最後の 3 行 (※ の補足行を除く。1 行 100 文字まで)。返事待ちかどうかを、返答の終わり方で判断するのに使う。"""
     out = []
     for s in sessions:
@@ -766,7 +822,7 @@ def print_json(sessions, procs, panes, n, chars, numbers):
         item["interruptedNow"] = judge_interrupted(item)  # 中断 (作業の途中で中断したまま)。interrupted はその時刻
         item["note"] = move_note(item)
         out.append(item)
-    print(json.dumps(out, ensure_ascii=False))
+    return out
 
 
 if __name__ == "__main__":

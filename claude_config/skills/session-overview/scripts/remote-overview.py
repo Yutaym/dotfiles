@@ -2,6 +2,7 @@
 
 使い方:
     uv run --no-project python remote-overview.py <セッション名> [<セッション名> ...] [--prompts N] [--chars N]
+    uv run --no-project python remote-overview.py --waiting (-w) [<セッション名> ...]   # 返信が必要なものと不明のものだけ
 
 このマシンの tmux (psmux) のペインのうち、ペインのオプション @ssh_host が付いているもの
 (ssh-generate / session-ssh スキルで開いたもの) から接続先を集め、接続先ごとに
@@ -15,7 +16,9 @@ ssh <接続先> 'exec "$SHELL" -lic "uv run ... session-overview.py <名前> ...
 """
 
 import argparse
+import concurrent.futures
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -118,12 +121,65 @@ def run_remote(host, names, prompts, chars, no_number=True):
     return blocks, None
 
 
+def fetch_json(host, prompts, chars):
+    """接続先のセッションを session-overview.py --json で読む。(リスト, None) か (None, 理由)。
+    --waiting は送らない (接続先のスクリプトが古くても動くように、判定はこのマシンで行う)。
+    接続先にスキルがないときは ([], None) (observe.py の Remote.fetch と同じ扱い)。"""
+    args = f"--json --prompts {prompts} --chars {chars} --no-number"
+    if remote_shell(host) == "pwsh":
+        remote = f"$env:PYTHONIOENCODING = 'utf-8'; uv run --no-project python $HOME/{SCRIPT[2:]} {args}"
+    else:
+        remote = 'exec "$SHELL" -lic "uv run --no-project python ' + f'{SCRIPT} {args}"'
+    try:
+        res = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", host, remote],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, str(e)
+    # ログインシェルが余計な行を出すことがあるので、最後の [ で始まる行を JSON として読む
+    for line in reversed(res.stdout.splitlines()):
+        if line.startswith("["):
+            try:
+                items = json.loads(line)
+            except ValueError:
+                break
+            if items and not all("alive" in i and "remoteControl" in i for i in items):
+                return None, "接続先の session-overview.py が古い。接続先の dotfiles を更新する"
+            return items, None
+    if skill_missing(res.stderr):
+        return [], None
+    if "unrecognized arguments" in res.stderr:
+        return None, "接続先の session-overview.py が古い。接続先の dotfiles を更新する"
+    reason = (res.stderr.strip().splitlines() or [f"終了コード {res.returncode}"])[-1]
+    return None, re.sub(r"\x1b\[[0-9;]*m", "", reason)[:80]
+
+
+def show_waiting(overview, hosts, names, prompts, chars):
+    """接続先ごとに、返信が必要なものと不明のものだけを出す。監視画面と同じく、生きていて
+    Remote Control につながっているセッションだけを見る。"""
+    if not hosts:
+        print("# ssh で開いたウィンドウはない")
+        return
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda h: fetch_json(h, prompts, chars), hosts))
+    for (host, windows), (items, err) in zip(hosts.items(), results):
+        if items is None:
+            print(f"# {host} (このマシンのウィンドウ {', '.join(windows)}): 読めなかった ({err})\n")
+            continue
+        items = [i for i in items if i["alive"] and i["remoteControl"] and (not names or i.get("name") in names)]
+        numbers = overview.session_numbers([f"{host}|{i.get('sessionId')}" for i in items])
+        items = [dict(i, number=numbers.get(f"{host}|{i.get('sessionId')}")) for i in items]
+        overview.print_waiting(items, host, f"# 接続先: {host} (ssh を開いているこのマシンのウィンドウ: {', '.join(windows)})")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("names", nargs="+", help="調べるセッションの名前 (ListAgents で Remote Control と出るもの)")
+    parser.add_argument("names", nargs="*", help="調べるセッションの名前 (ListAgents で Remote Control と出るもの)。--waiting のときは省ける (すべて)")
+    parser.add_argument("-w", "--waiting", action="store_true", help="返信が必要なセッション (と、判定できなかったもの) だけを出す")
     parser.add_argument("--prompts", type=int, default=2)
     parser.add_argument("--chars", type=int, default=300)
     args = parser.parse_args()
+    if not args.names and not args.waiting:
+        parser.error("セッション名を 1 つ以上指定する (--waiting のときだけ省ける)")
 
     # 名前は接続先のコマンドに ' で囲んで埋め込むので、引用符と $ ` \ を含む名前は使わない
     names = [n for n in args.names if not re.search(r"['\"$`\\]", n)]
@@ -131,6 +187,9 @@ def main():
 
     overview = load_overview()
     hosts = ssh_hosts()
+    if args.waiting:
+        show_waiting(overview, hosts, args.names, args.prompts, args.chars)
+        return
     if not hosts:
         print("ssh で開いたウィンドウ (@ssh_host の付いたペイン) が見つからない。")
         return
