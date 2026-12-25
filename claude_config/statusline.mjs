@@ -2,9 +2,9 @@
 //   使用リミット（5 時間・週）と、このペースで上限に届く時刻 / コンテキスト使用率 / キャッシュの残り時間 / effort などの状態 / モデル
 // rate_limits は Pro / Max のみ、セッションの最初の応答の後から入る。各項目は欠けることがあるので、あるものだけ出す
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 let raw = '';
 for await (const chunk of process.stdin) raw += chunk;
@@ -62,41 +62,68 @@ const badges = () => {
 const parts = [];
 const own = d.rate_limits ?? {};
 
-// 使用リミットは全セッション共通（同じアカウント）だが、各セッションに渡される値は、そのセッションが最後に応答を受けた時点のもの。
-// 放置中のセッションは古い（低い）値のままなので、~/.claude/cache/rate_limits.json に残っている値と突き合わせ、同じ枠なら使用率の大きいほうを採る。
-// 枠が違うときは resets_at の新しいほう（古い枠のデータは、リセット後の値に負けるようにする）を採る。表示も、書き出すファイルも、採った値を使う
-const cacheFile = join(homedir(), '.claude', 'cache', 'rate_limits.json');
-let saved = {};
-try {
-  saved = JSON.parse(readFileSync(cacheFile, 'utf8'));
-} catch {}
-const mergeWindow = (a, b) => {
-  const ok = (w) => w?.used_percentage != null && w.resets_at > now;
-  if (!ok(a)) return ok(b) ? b : a;
-  if (!ok(b)) return a;
-  if (a.resets_at !== b.resets_at) return a.resets_at > b.resets_at ? a : b;
-  return b.used_percentage > a.used_percentage ? b : a;
+// 使用リミットは全セッション共通（同じアカウント）だが、各セッションに渡される値は、そのセッションが最後に受け取った時点のもの。
+// 放置中のセッションは、60 秒ごとの再実行でも古い値を渡し続ける。値の大小では新しさを決められない（無料リセットでは resets_at が同じまま使用率が下がる）ので、
+// 「このセッションに前回渡された値から変わった」ときだけ、今受け取った新しい値とみなす。前回の値はセッションごとに rate_limits_sessions/ に残す
+//   新しい値: 共通の ~/.claude/cache/rate_limits.json に書き、表示にも使う（下がっていても採る）
+//   変わっていない値・初めて見るセッションの値（/clear の直後など、古いかもしれない）: 書かずに、共通の値を表示する。共通の値がないか、枠が古いときだけ自分の値を採る
+const WINDOWS = ['five_hour', 'seven_day'];
+const cacheDir = join(homedir(), '.claude', 'cache');
+const cacheFile = join(cacheDir, 'rate_limits.json');
+const seenDir = join(cacheDir, 'rate_limits_sessions');
+const seenFile = /^[\w-]+$/.test(d.session_id ?? '') ? join(seenDir, `${d.session_id}.json`) : null;
+const readJson = (f) => {
+  try {
+    return JSON.parse(readFileSync(f, 'utf8'));
+  } catch {
+    return null;
+  }
 };
-const rl = {
-  ...own,
-  five_hour: mergeWindow(own.five_hour, saved.five_hour),
-  seven_day: mergeWindow(own.seven_day, saved.seven_day),
+// 読み手が途中まで書かれたファイルを読まないよう、一時ファイルに書いてから置き換える。Windows ではほかのプロセスが開いていると置き換えに失敗するので、一時ファイルを消す
+const writeJson = (f, v) => {
+  const tmp = `${f}.${process.pid}.tmp`;
+  try {
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(tmp, JSON.stringify(v));
+    renameSync(tmp, f);
+    return true;
+  } catch {
+    rmSync(tmp, { force: true });
+    return false;
+  }
 };
-for (const k of ['five_hour', 'seven_day']) if (rl[k] == null) delete rl[k];
-
-// 使用リミットを ~/.claude/cache/rate_limits.json に書き出す（スキルなどが、使用率を見て作業の振り分けを決めるため）
-// 読み手が途中まで書かれたファイルを読まないよう、一時ファイルに書いてから置き換える
-const saveRateLimits = () => {
-  if (rl.five_hour?.used_percentage == null && rl.seven_day?.used_percentage == null) return;
-  const dir = join(homedir(), '.claude', 'cache');
-  const tmp = `${cacheFile}.${process.pid}.tmp`;
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(tmp, JSON.stringify({ updated_at: now, ...rl }));
-  renameSync(tmp, cacheFile);
+const saved = readJson(cacheFile) ?? {};
+const seen = seenFile && readJson(seenFile);
+const valid = (w) => w?.used_percentage != null && w.resets_at > now;
+// resets_at を過ぎた枠は消えるだけなので、消えたことは変化に数えない
+const changed = (k) => valid(own[k]) && (own[k].used_percentage !== seen?.[k]?.used_percentage || own[k].resets_at !== seen?.[k]?.resets_at);
+const fresh = seen != null && WINDOWS.some(changed);
+const pick = (a, b) => {
+  if (!valid(a)) return valid(b) ? b : undefined;
+  if (!valid(b) || fresh) return a;
+  return a.resets_at > b.resets_at ? a : b;
 };
-try {
-  saveRateLimits();
-} catch {}
+const rl = {};
+for (const k of WINDOWS) {
+  const w = pick(own[k], saved[k]);
+  if (w) rl[k] = w;
+}
+// 共通のファイルは、スキルなどが使用率を見られるようにも置いている
+const adopted = WINDOWS.some((k) => rl[k] && rl[k] === own[k]);
+const stored = !adopted || writeJson(cacheFile, { updated_at: now, ...rl });
+// 共通のファイルに書けなかったときは前回の値を進めず、次の再実行でもう一度書く
+if (seenFile && stored && (seen == null || WINDOWS.some(changed))) {
+  writeJson(seenFile, Object.fromEntries(WINDOWS.filter((k) => own[k]).map((k) => [k, own[k]])));
+  // 初めてのセッションのときに、8 日より前の記録を消す
+  if (seen == null) {
+    try {
+      for (const n of readdirSync(seenDir)) {
+        const f = join(seenDir, n);
+        if (statSync(f).mtimeMs < (now - 8 * 86400) * 1000) rmSync(f, { force: true });
+      }
+    } catch {}
+  }
+}
 if (rl.five_hour?.used_percentage != null) parts.push(rateLimit('5h', rl.five_hour, 5 * 3600, false));
 if (rl.seven_day?.used_percentage != null) parts.push(rateLimit('週', rl.seven_day, 7 * 86400, true));
 if (d.context_window?.used_percentage != null) parts.push(pct('ctx', d.context_window.used_percentage));

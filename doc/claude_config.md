@@ -185,6 +185,7 @@ Claude Code が stdin に渡す JSON から、次の形で 1 行に出す（`sta
 ```
 
 - `5h` / `週`: プランの 5 時間枠・週の上限の使用率（`rate_limits.five_hour` / `seven_day`）と、`~` の後がリセットされる時刻。Pro / Max のみで、セッションの最初の応答が届くまでは出ない
+  - 値は全セッションで `~/.claude/cache/rate_limits.json` を共有する。放置中のセッションは古い値を渡し続けるので、そのセッションに渡された値が前回から変わったときだけ新しい値として採る（無料リセットのように、リセット時刻が同じまま下がった値にも追随する）。前回の値は `~/.claude/cache/rate_limits_sessions/<session_id>.json` に置き、8 日より古いものは消す
 - `⚠  時刻`: 今のペース（使用率 ÷ 枠の経過時間）のままだとリセット前に 100% に届くとき、その予測時刻を赤で出す。枠の経過が 10% 未満のうちは予測しない
 - `ctx`: コンテキストの使用率（`context_window.used_percentage`）
 - `cache`: プロンプトキャッシュが切れるまでの分数（`prompt_cache.expires_at`）。5 分以下で黄、切れたら灰色の `cache cold`（次の応答でコンテキスト全体を読み直す）。分数を減らすため、`refreshInterval` を 60 秒にしている
